@@ -1,8 +1,21 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { History, Clock, Trash2 } from 'lucide-react'
 
-export default function AnalysisHistory({ onSelectAnalysis }) {
-  const [history, setHistory] = useState([])
+interface HistoryEntry {
+  id: string
+  createdAt: string
+  score: number
+  jobTitle?: string
+  response?: unknown
+}
+
+interface AnalysisHistoryProps {
+  onSelectAnalysis?: (entry: unknown) => void
+}
+
+
+export default function AnalysisHistory({ onSelectAnalysis }: AnalysisHistoryProps) {
+  const [history, setHistory] = useState<HistoryEntry[]>([])
 
   useEffect(() => {
     try {
@@ -13,7 +26,7 @@ export default function AnalysisHistory({ onSelectAnalysis }) {
     }
   }, [])
 
-  function clearHistory(e) {
+  function clearHistory(e: React.MouseEvent) {
     e.stopPropagation()
     localStorage.removeItem('careeriq_history')
     setHistory([])
@@ -46,7 +59,7 @@ export default function AnalysisHistory({ onSelectAnalysis }) {
           return (
             <button
               key={item.id}
-              onClick={() => onSelectAnalysis(item.response)}
+              onClick={() => onSelectAnalysis?.(item.response)}
               style={{
                 display: 'flex',
                 alignItems: 'center',

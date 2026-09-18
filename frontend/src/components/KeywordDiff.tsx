@@ -1,9 +1,17 @@
-import React, { useState, useMemo } from 'react'
-import { Search, CheckCircle2, AlertTriangle, XCircle, ArrowRight, Filter } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { Search, CheckCircle2, AlertTriangle, XCircle, ArrowRight } from 'lucide-react'
 import Card from './ui/Card'
 import Badge from './ui/Badge'
 
-function getMatchStatus(jdKeyword, resumeSkills = [], matchingSkills = [], resumeText = '') {
+import type { AnalysisResponse } from '../types/api'
+
+
+function getMatchStatus(
+  jdKeyword: string,
+  resumeSkills: string[] = [],
+  matchingSkills: string[] = [],
+  resumeText = '',
+) {
   const normJD = jdKeyword.toLowerCase().trim()
   
   // 1. Exact match in matchingSkills or resumeText
@@ -40,7 +48,7 @@ function getMatchStatus(jdKeyword, resumeSkills = [], matchingSkills = [], resum
   return { type: 'missing', matchText: null, note: 'Not detected in resume' }
 }
 
-export default function KeywordDiff({ data }) {
+export default function KeywordDiff({ data }: { data: AnalysisResponse }) {
   const [search, setSearch] = useState('')
   const [filterType, setFilterType] = useState('all')
 

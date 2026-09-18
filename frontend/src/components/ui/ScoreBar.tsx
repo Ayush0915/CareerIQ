@@ -1,6 +1,22 @@
-import React from 'react'
 
-export default function ScoreBar({ label, value, color, gradient, height, showPercent = true, className = "", onSelect, selected = false }) {
+export interface ScoreBarProps {
+  /** Omitted where the bar is a bare indicator beside its own heading. */
+  label?: string
+  value: number
+  color?: string
+  gradient?: string
+  height?: number | string
+  showPercent?: boolean
+  className?: string
+  /** Given a handler, the bar becomes a button that opens its own evidence. */
+  onSelect?: () => void
+  selected?: boolean
+}
+
+export default function ScoreBar({
+  label, value, color, gradient, height, showPercent = true, className = '',
+  onSelect, selected = false,
+}: ScoreBarProps) {
   const barColor = color || (value >= 75 ? '#22C55E' : value >= 50 ? '#F59E0B' : '#EF4444')
   const background = gradient || barColor
 
@@ -29,7 +45,7 @@ export default function ScoreBar({ label, value, color, gradient, height, showPe
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={`Show what produced the ${label} score`}
+      aria-label={`Show what produced the ${label ?? 'this'} score`}
       style={{
         display:'block', width:'100%', textAlign:'left', background:'none',
         border:'none', padding:'2px 4px', margin:'0 -4px', cursor:'pointer',

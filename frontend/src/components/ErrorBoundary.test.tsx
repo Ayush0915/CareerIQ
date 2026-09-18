@@ -5,7 +5,6 @@
  * and its whole result arrives in one event. Losing all of it to a formatting
  * bug in a tab the user may never open is the failure this prevents.
  */
-import React from 'react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -67,7 +66,7 @@ describe('ErrorBoundary', () => {
         <Boom />
       </ErrorBoundary>,
     )
-    const logged = console.error.mock.calls.flat().join(' ')
+    const logged = vi.mocked(console.error).mock.calls.flat().join(' ')
     expect(logged).toContain('Render error in')
   })
 

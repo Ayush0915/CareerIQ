@@ -1,10 +1,26 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, ChevronUp, CheckCircle2, AlertTriangle } from 'lucide-react'
 
-const scoreBg   = v => v >= 75 ? '#F0FDF4' : v >= 50 ? '#FFFBEB' : '#FEF2F2'
-const scoreText = v => v >= 75 ? '#16A34A' : v >= 50 ? '#D97706' : '#DC2626'
+export interface AccordionItem {
+  label: string
+  status: 'ok' | 'warn' | 'issue' | string
+  note: string
+}
 
-export default function AccordionSection({ label, pct, items, defaultOpen = false }) {
+export interface AccordionSectionProps {
+  label: string
+  pct: number
+  items: AccordionItem[]
+  defaultOpen?: boolean
+}
+
+
+const scoreBg   = (v: number) => v >= 75 ? '#F0FDF4' : v >= 50 ? '#FFFBEB' : '#FEF2F2'
+const scoreText = (v: number) => v >= 75 ? '#16A34A' : v >= 50 ? '#D97706' : '#DC2626'
+
+export default function AccordionSection({
+  label, pct, items, defaultOpen = false,
+}: AccordionSectionProps) {
   const [open, setOpen] = useState(defaultOpen)
   return (
     <div className="accordion-section">

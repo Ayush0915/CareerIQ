@@ -1,16 +1,25 @@
-import React, { useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Upload, FileText, X, ArrowRight, Sparkles, CheckCircle2, Type, File, BarChart3, ShieldCheck, TrendingUp } from 'lucide-react'
 
-export default function UploadSection({ onSubmit, loading }) {
-  const [file, setFile] = useState(null)
+export interface UploadSectionProps {
+  /** A pasted job description and an uploaded one are separate inputs; the
+   *  backend accepts either, and collapsing them here silently dropped the
+   *  file. */
+  onSubmit: (file: File, jobDescription: string, jobDescriptionFile: File | null) => void
+  loading?: boolean
+}
+
+
+export default function UploadSection({ onSubmit, loading }: UploadSectionProps) {
+  const [file, setFile] = useState<File | null>(null)
   const [jdMode, setJdMode] = useState('text') // 'text' | 'pdf'
   const [jd, setJd] = useState('')
-  const [jdFile, setJdFile] = useState(null)
+  const [jdFile, setJdFile] = useState<File | null>(null)
   const [isJdFocused, setIsJdFocused] = useState(false)
 
   // Resume dropzone
-  const onDropResume = useCallback((accepted) => {
+  const onDropResume = useCallback((accepted: File[]) => {
     if (accepted[0]) setFile(accepted[0])
   }, [])
 
@@ -24,7 +33,7 @@ export default function UploadSection({ onSubmit, loading }) {
   })
 
   // JD PDF dropzone
-  const onDropJd = useCallback((accepted) => {
+  const onDropJd = useCallback((accepted: File[]) => {
     if (accepted[0]) setJdFile(accepted[0])
   }, [])
 
@@ -36,7 +45,7 @@ export default function UploadSection({ onSubmit, loading }) {
     maxFiles: 1,
   })
 
-  const getBoxStyle = ({ isActive, hasValue, isFocused }) => {
+  const getBoxStyle = ({ isActive, hasValue, isFocused }: { isActive: boolean; hasValue: boolean; isFocused: boolean }) => {
     const isHighlight = isActive || isFocused
     return {
       border: `2px dashed ${isHighlight ? '#5147E5' : hasValue ? '#A5B4FC' : '#E8EAF0'}`,

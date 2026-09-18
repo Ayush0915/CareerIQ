@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Target, CheckCircle, AlertTriangle, TrendingUp, ShieldCheck, FileSearch, ShieldAlert, ArrowUpRight } from 'lucide-react'
 import SkillBadge from '../SkillBadge'
 import EvidencePanel from '../EvidencePanel'
@@ -7,17 +7,24 @@ import KeywordDiff from '../KeywordDiff'
 import Card from '../ui/Card'
 import Badge from '../ui/Badge'
 
-export function GapsATSTab({ data }) {
+import type { AnalysisResponse } from '../../types/api'
+
+interface TabProps {
+  data: AnalysisResponse
+}
+
+
+export function GapsATSTab({ data }: TabProps) {
   const { matching_skills, skill_gap_analysis, signal_noise, ats_simulation } = data
   const evidence = data.skill_evidence || {}
   const mustHaves = data.missing_must_haves ?? []
   const whatIf = data.what_if ?? []
   const priorities = data.jd_skill_priorities || {}
-  const [selected, setSelected] = useState(null)
+  const [selected, setSelected] = useState<string | null>(null)
 
   // Clicking the selected skill again closes the panel, so the tab does not
   // accumulate an open drawer the user cannot dismiss.
-  const choose = skill => setSelected(current => (current === skill ? null : skill))
+  const choose = (skill: string) => setSelected(current => (current === skill ? null : skill))
   const entry = selected ? evidence[selected.toLowerCase()] || evidence[selected] : null
   const canExplain = Object.keys(evidence).length > 0
 
@@ -157,9 +164,9 @@ export function GapsATSTab({ data }) {
                 </p>
               )}
               {['critical','important','optional'].map(level => {
-                const skills = skill_gap_analysis?.[level] ?? []
+                const skills = skill_gap_analysis?.[level as keyof typeof skill_gap_analysis] ?? []
                 if (skills.length === 0) return null
-                const cfg = { critical:{c:'#EF4444',bg:'#FEF2F2',border:'#FECACA',label:'Critical'}, important:{c:'#D97706',bg:'#FFFBEB',border:'#FDE68A',label:'Important'}, optional:{c:'#5147E5',bg:'#EEF0FE',border:'#D8DCFC',label:'Optional'} }[level]
+                const cfg = { critical:{c:'#EF4444',bg:'#FEF2F2',border:'#FECACA',label:'Critical'}, important:{c:'#D97706',bg:'#FFFBEB',border:'#FDE68A',label:'Important'}, optional:{c:'#5147E5',bg:'#EEF0FE',border:'#D8DCFC',label:'Optional'} }[level] ?? { c: '#5147E5', bg: '#EEF0FE', border: '#D8DCFC', label: level }
                 return (
                   <div key={level} style={{ marginBottom:12 }}>
                     <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>
@@ -168,7 +175,7 @@ export function GapsATSTab({ data }) {
                       <span style={{ fontSize:'0.65rem', color:'#9CA3AF' }}>({skills.length})</span>
                     </div>
                     <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-                      {skills.map(s => (
+                      {skills.map((s: string) => (
                         <SkillBadge key={s} skill={s}
                           variant={level === 'critical' ? 'critical' : level === 'important' ? 'important' : 'optional'}
                           onSelect={canExplain ? choose : undefined} selected={selected === s} />

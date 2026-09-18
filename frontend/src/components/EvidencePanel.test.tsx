@@ -4,7 +4,6 @@
  * Its whole job is to quote the candidate's own words, so the test that matters
  * is that it renders them unchanged.
  */
-import React from 'react'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import EvidencePanel from './EvidencePanel'

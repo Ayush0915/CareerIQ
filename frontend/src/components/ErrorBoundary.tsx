@@ -1,4 +1,14 @@
 import React from 'react'
+
+interface ErrorBoundaryProps {
+  children?: React.ReactNode
+  /** Names the failing section in the message, so the user knows what is missing. */
+  label?: string
+}
+
+interface ErrorBoundaryState {
+  error: Error | null
+}
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 
 /**
@@ -19,17 +29,17 @@ import { AlertTriangle, RefreshCw } from 'lucide-react'
  * failure costs that tab and nothing else, and the rest of the report — the
  * score, the gaps, the evidence — stays on screen and usable.
  */
-export default class ErrorBoundary extends React.Component {
-  constructor(props) {
+export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
     super(props)
     this.state = { error: null }
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error }
   }
 
-  componentDidCatch(error, info) {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
     // Console rather than a reporting service: there is no error backend here,
     // and swallowing it silently would make this boundary a way to hide bugs
     // rather than contain them.

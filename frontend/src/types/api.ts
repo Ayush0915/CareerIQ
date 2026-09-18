@@ -138,11 +138,28 @@ export interface HiddenTextInfo {
   hidden_text: string
 }
 
+/** Every ATS check returns score and note; the rest depends on the check, and
+ *  these are the fields ATSBreakdown reads. Typed rather than left as unknown
+ *  so a renamed backend field fails the type-check instead of rendering blank. */
 export interface ATSCheck {
   score: number
   note: string
   evidence?: { examples?: string[] } & Record<string, unknown>
-  [key: string]: unknown
+  found?: string[]
+  missing?: string[]
+  headers_found?: string[]
+  critical_missing?: string[]
+  matched_count?: number
+  jd_total_keywords?: number
+  top_missing?: string[]
+  gap_detected?: boolean
+  degrees_found?: string[]
+  word_count?: number
+  estimated_pages?: number
+  issues?: string[]
+  bullet_lines?: number
+  count?: number
+  samples?: string[]
 }
 
 export interface ATSSimulation {

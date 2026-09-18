@@ -1,5 +1,5 @@
-import React, { useState, Suspense } from 'react'
-import { Target, Brain, BarChart3, RefreshCw, ChevronDown, ChevronUp, MessageSquare, Briefcase, Loader2 } from 'lucide-react'
+import { useState, Suspense } from 'react'
+import { Target, Brain, BarChart3, RefreshCw, ChevronDown, ChevronUp, MessageSquare, Loader2 } from 'lucide-react'
 import ScoreSidebar from './dashboard/ScoreSidebar'
 import ScoreFitTab from './dashboard/OverviewTab'
 import GapsATSTab from './dashboard/SkillsTab'
@@ -20,13 +20,22 @@ import ErrorBoundary from './ErrorBoundary'
 import InterviewPrep from './InterviewPrep'
 import AICoach from './AICoach'
 
+import type { AnalysisResponse, LLMEvaluation } from '../types/api'
+
+interface ResultsDashboardProps {
+  data: AnalysisResponse | null
+  onReset: () => void
+  onSelectAnalysis?: (entry: unknown) => void
+}
+
+
 const TABS = [
   { id:'score_fit',  label:'Score & Fit', icon:BarChart3, ariaLabel:'Score and fit analysis tab' },
   { id:'gaps_ats',   label:'Gaps & ATS',  icon:Target,    ariaLabel:'Skill gaps and ATS simulation tab' },
   { id:'ai_coach',   label:'AI Coach',    icon:Brain,     ariaLabel:'AI bullet rewriter and interview coach tab' },
 ]
 
-const scoreColor = v => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
+const scoreColor = (v: number) => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
 
 function TabFallback() {
   return (
@@ -37,7 +46,7 @@ function TabFallback() {
 }
 
 /* ── Collapsible Interview Section inside AI Coach ── */
-function CollapsibleInterviewSection({ llm }) {
+function CollapsibleInterviewSection({ llm }: { llm?: LLMEvaluation | null }) {
   const [open, setOpen] = useState(true)
   return (
     <div className="ev-card" style={{ overflow:'hidden', padding:0 }}>
@@ -73,7 +82,7 @@ function CollapsibleInterviewSection({ llm }) {
 }
 
 /* ── Combined AI Coach Tab ── */
-function AICoachTab({ data }) {
+function AICoachTab({ data }: { data: AnalysisResponse }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }} className="animate-fade-up">
       <AICoach analysisData={data} />
@@ -88,7 +97,9 @@ function AICoachTab({ data }) {
    what order — from one call the user asks for. */
 
 /* ── Thin Container Dashboard ── */
-export default function ResultsDashboard({ data, onReset, onSelectAnalysis }) {
+export default function ResultsDashboard({
+  data, onReset, onSelectAnalysis,
+}: ResultsDashboardProps) {
   const [activeTab, setActiveTab] = useState('score_fit')
   if (!data) return null
 
@@ -102,25 +113,25 @@ export default function ResultsDashboard({ data, onReset, onSelectAnalysis }) {
   )
   const totalGaps = (data.skill_gap_analysis?.critical?.length ?? 0) + (data.skill_gap_analysis?.important?.length ?? 0) + (data.skill_gap_analysis?.optional?.length ?? 0)
 
-  const handleKeyDown = (e, currentIndex) => {
+  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault()
       const nextIndex = (currentIndex + 1) % TABS.length
-      setActiveTab(TABS[nextIndex].id)
-      document.getElementById(`tab-${TABS[nextIndex].id}`)?.focus()
+      setActiveTab((TABS[nextIndex]?.id ?? TABS[0]!.id))
+      document.getElementById(`tab-${(TABS[nextIndex]?.id ?? TABS[0]!.id)}`)?.focus()
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault()
       const prevIndex = (currentIndex - 1 + TABS.length) % TABS.length
-      setActiveTab(TABS[prevIndex].id)
-      document.getElementById(`tab-${TABS[prevIndex].id}`)?.focus()
+      setActiveTab((TABS[prevIndex]?.id ?? TABS[0]!.id))
+      document.getElementById(`tab-${(TABS[prevIndex]?.id ?? TABS[0]!.id)}`)?.focus()
     } else if (e.key === 'Home') {
       e.preventDefault()
-      setActiveTab(TABS[0].id)
-      document.getElementById(`tab-${TABS[0].id}`)?.focus()
+      setActiveTab((TABS[0]?.id ?? TABS[0]!.id))
+      document.getElementById(`tab-${(TABS[0]?.id ?? TABS[0]!.id)}`)?.focus()
     } else if (e.key === 'End') {
       e.preventDefault()
-      setActiveTab(TABS[TABS.length - 1].id)
-      document.getElementById(`tab-${TABS[TABS.length - 1].id}`)?.focus()
+      setActiveTab((TABS[TABS.length - 1]?.id ?? TABS[0]!.id))
+      document.getElementById(`tab-${(TABS[TABS.length - 1]?.id ?? TABS[0]!.id)}`)?.focus()
     }
   }
 

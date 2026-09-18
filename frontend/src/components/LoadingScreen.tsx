@@ -1,5 +1,10 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SemiCircleGauge } from './ScoreRing'
+
+interface HexCheckProps {
+  status: 'done' | 'active' | 'pending' | string
+}
+
 
 const STEPS = [
   { label: 'Parsing your resume',         detail: 'Extracting text & structure'      },
@@ -11,7 +16,7 @@ const STEPS = [
 
 const CATEGORIES = ['Content', 'Sections', 'ATS Essentials', 'Skill Gaps']
 
-function HexCheck({ status }) {
+function HexCheck({ status }: HexCheckProps) {
   // status: 'done' | 'active' | 'pending'
   if (status === 'done') return (
     <svg width="28" height="28" viewBox="0 0 28 28">
@@ -32,7 +37,7 @@ function HexCheck({ status }) {
   )
 }
 
-export default function LoadingScreen({ progress }) {
+export default function LoadingScreen({ progress }: { progress: number }) {
   const [visible, setVisible] = useState(false)
   useEffect(() => { const t = setTimeout(() => setVisible(true), 40); return () => clearTimeout(t) }, [])
 

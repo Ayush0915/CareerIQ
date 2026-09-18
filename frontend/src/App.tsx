@@ -1,17 +1,18 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import {
   CheckCircle2, Shield, Zap, BarChart3,
-  ArrowRight, X as XIcon, TrendingUp,
+  ArrowRight, X as XIcon,
   ShieldCheck, Brain, Sparkles
 } from 'lucide-react'
 import UploadSection from './components/UploadSection'
+import type { UploadSectionProps } from './components/UploadSection'
 import ResultsDashboard from './components/ResultsDashboard'
 import LoadingScreen from './components/LoadingScreen'
 import { useAnalysis } from './hooks/useAnalysis'
 import { useTypewriter } from './hooks/useTypewriter'
 import Card from './components/ui/Card'
 import Badge from './components/ui/Badge'
-import ScoreBar from './components/ui/ScoreBar'
+
 
 /* ────────────────────────────────────────────
    HERO TYPEWRITER PHRASES (Edit phrases here)
@@ -26,7 +27,7 @@ export const HERO_TYPEWRITER_PHRASES = [
 /* ────────────────────────────────────────────
    LOGO MARK  (inline SVG — clean, modern)
 ──────────────────────────────────────────── */
-function LogoMark({ size = 36 }) {
+function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
       <rect width="36" height="36" rx="10" fill="url(#lg)" />
@@ -47,7 +48,7 @@ function LogoMark({ size = 36 }) {
 /* ────────────────────────────────────────────
    HEADER
 ──────────────────────────────────────────── */
-function Header({ onLogoClick }) {
+function Header({ onLogoClick }: { onLogoClick: () => void }) {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8)
@@ -83,119 +84,14 @@ function Header({ onLogoClick }) {
 /* ────────────────────────────────────────────
    FLOATING STAT BADGE
 ──────────────────────────────────────────── */
-function StatBadge({ icon:Icon, value, label, color, style }) {
-  return (
-    <div
-      className="flex items-center gap-2.5 bg-white rounded-[14px] px-3.5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] border border-[#F0F1F5]"
-      style={style}
-    >
-      <div
-        className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0"
-        style={{ background: color + '18' }}
-      >
-        <Icon size={15} color={color} />
-      </div>
-      <div>
-        <div className="text-[0.85rem] font-extrabold text-navy leading-tight">{value}</div>
-        <div className="text-[0.65rem] text-subtle font-medium mt-0.5">{label}</div>
-      </div>
-    </div>
-  )
-}
-
 /* ────────────────────────────────────────────
    RESULT PREVIEW MOCKUP (right column)
 ──────────────────────────────────────────── */
-function ResultMockup() {
-  const skills = ['Python', 'React', 'Docker', 'FastAPI', 'ML']
-  const missing = ['Kubernetes', 'Terraform']
-  const bars = [
-    { label:'Semantic Match', pct:84, color:'#22C55E' },
-    { label:'ATS Score',      pct:76, color:'#5147E5' },
-    { label:'Skill Match',    pct:91, color:'#3B82F6' },
-    { label:'Writing Quality',pct:68, color:'#F59E0B' },
-  ]
-
-  return (
-    <div className="relative h-[480px]">
-      {/* Main card */}
-      <Card className="absolute top-0 left-0 right-0 p-0 overflow-hidden shadow-[0_20px_60px_rgba(81,71,229,0.15)]">
-        {/* Card header */}
-        <div className="bg-gradient-to-r from-accent to-[#8B7CF6] px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Brain size={16} className="text-white/90" />
-            <span className="text-[0.8rem] font-bold text-white">Analysis Complete</span>
-          </div>
-          <div className="flex items-center gap-1.5 bg-white/20 rounded-full px-2.5 py-0.5">
-            <span className="text-[0.65rem] font-bold text-white">6.2s</span>
-          </div>
-        </div>
-
-        {/* Score row */}
-        <div className="px-5 py-[18px] flex items-center gap-4 border-b border-[#F0F1F5]">
-          <div className="text-center">
-            <div className="text-[2.8rem] font-extrabold text-success leading-none tabular-nums">82</div>
-            <div className="text-[0.62rem] text-subtle mt-0.5">Overall Score</div>
-          </div>
-          <div className="flex-1">
-            {bars.map((b, i) => (
-              <ScoreBar
-                key={i}
-                label={b.label}
-                value={b.pct}
-                color={b.color}
-                height={4}
-                className={i < bars.length - 1 ? 'mb-2' : 'mb-0'}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Skills row */}
-        <div className="px-5 py-3.5 border-b border-[#F0F1F5]">
-          <div className="text-[0.65rem] font-bold text-subtle uppercase tracking-[0.07em] mb-2">Matching Skills</div>
-          <div className="flex flex-wrap gap-1.25">
-            {skills.map(s => (
-              <Badge variant="match" key={s}>
-                {s}
-              </Badge>
-            ))}
-          </div>
-        </div>
-
-        {/* Gaps row */}
-        <div className="px-5 py-3.5">
-          <div className="text-[0.65rem] font-bold text-subtle uppercase tracking-[0.07em] mb-2">Critical Gaps</div>
-          <div className="flex gap-1.25">
-            {missing.map(s => (
-              <Badge variant="critical" key={s}>
-                {s}
-              </Badge>
-            ))}
-            <span className="text-[0.68rem] text-subtle self-center">+ 3 more</span>
-          </div>
-        </div>
-      </Card>
-
-      {/* Floating stat badges */}
-      <StatBadge
-        icon={ShieldCheck} value="ATS Ready" label="Formatting passed"
-        color="#22C55E"
-        style={{ position:'absolute', bottom:40, left:-30, zIndex:10, width:160 }}
-      />
-      <StatBadge
-        icon={Sparkles} value="4 Tips" label="AI improvements"
-        color="#5147E5"
-        style={{ position:'absolute', bottom:110, right:-20, zIndex:10, width:155 }}
-      />
-    </div>
-  )
-}
 
 /* ────────────────────────────────────────────
    HERO
 ──────────────────────────────────────────── */
-function HeroSection({ onStart }) {
+function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
   const { displayedText, isPaused } = useTypewriter(HERO_TYPEWRITER_PHRASES, {
     typingSpeed: 50,
     deletingSpeed: 25,
@@ -338,8 +234,8 @@ export default function App() {
             </Card>
           </div>
         )}
-        {!loading && data && <ResultsDashboard data={data} onReset={reset} onSelectAnalysis={loadAnalysis} />}
-        {!loading && !data && !error && <HeroSection onStart={(f,jd,jf) => run(f,jd,jf)} />}
+        {!loading && data && <ResultsDashboard data={data} onReset={reset} onSelectAnalysis={loadAnalysis as (entry: unknown) => void} />}
+        {!loading && !data && !error && <HeroSection onStart={(f, jd, jf) => run(f, jd, jf)} />}
       </main>
     </div>
   )

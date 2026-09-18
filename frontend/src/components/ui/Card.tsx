@@ -1,7 +1,16 @@
 import React from 'react'
 
-export default function Card({ children, className = '', style, onClick, borderTop, borderLeft, padding, ...props }) {
-  const customStyle = {
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode
+  borderTop?: string
+  borderLeft?: string
+  padding?: number | string
+}
+
+export default function Card({
+  children, className = '', style, onClick, borderTop, borderLeft, padding, ...props
+}: CardProps) {
+  const customStyle: React.CSSProperties = {
     ...(borderTop ? { borderTop } : {}),
     ...(borderLeft ? { borderLeft } : {}),
     ...(padding !== undefined ? { padding } : {}),

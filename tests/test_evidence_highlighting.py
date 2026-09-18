@@ -109,7 +109,7 @@ class TestTheResponseCarriesIt:
         assert "skill_evidence" in AnalysisResponse.model_fields
 
     def test_the_ui_reads_it(self):
-        tab = (REPO / "frontend/src/components/dashboard/SkillsTab.jsx").read_text(
+        tab = (REPO / "frontend/src/components/dashboard/SkillsTab.tsx").read_text(
             encoding="utf-8"
         )
         assert "skill_evidence" in tab
@@ -118,5 +118,5 @@ class TestTheResponseCarriesIt:
     def test_a_badge_with_nothing_to_show_is_not_clickable(self):
         """A control that looks interactive and does nothing is worse than a
         plain label."""
-        badge = (REPO / "frontend/src/components/SkillBadge.jsx").read_text(encoding="utf-8")
+        badge = (REPO / "frontend/src/components/SkillBadge.tsx").read_text(encoding="utf-8")
         assert "if (!onSelect) return body" in badge

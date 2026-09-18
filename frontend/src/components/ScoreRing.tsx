@@ -1,7 +1,17 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+
+export interface ScoreRingProps {
+  score: number
+  label?: string
+  color?: string
+  size?: number
+}
+
 
 /* Full ring (used in overview) */
-export default function ScoreRing({ score, label, color = '#5147E5', size = 110 }) {
+export default function ScoreRing({
+  score, label, color = '#5147E5', size = 110,
+}: ScoreRingProps) {
   const [animated, setAnimated] = useState(0)
   const r = 42, circ = 2 * Math.PI * r
   const offset = circ - (animated / 100) * circ
@@ -23,7 +33,7 @@ export default function ScoreRing({ score, label, color = '#5147E5', size = 110 
 }
 
 /* Semi-circle gauge — used in loading screen */
-export function SemiCircleGauge({ score, size = 200, animate = true }) {
+export function SemiCircleGauge({ score, size = 200, animate = true }: { score: number; size?: number; animate?: boolean }) {
   const [val, setVal] = useState(0)
   useEffect(() => {
     if (animate) { const t = setTimeout(() => setVal(score), 80); return () => clearTimeout(t) }
@@ -34,8 +44,8 @@ export function SemiCircleGauge({ score, size = 200, animate = true }) {
   const cx = W / 2, cy = H - 10
   const r  = (W - 40) / 2
   // arc from 180° to 0° (left to right)
-  const toRad = deg => (deg * Math.PI) / 180
-  const arcPath = (startDeg, endDeg) => {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const arcPath = (startDeg: number, endDeg: number) => {
     const s = toRad(startDeg), e = toRad(endDeg)
     const x1 = cx + r * Math.cos(s), y1 = cy + r * Math.sin(s)
     const x2 = cx + r * Math.cos(e), y2 = cy + r * Math.sin(e)
@@ -44,8 +54,6 @@ export function SemiCircleGauge({ score, size = 200, animate = true }) {
 
   // track: 180→0, fill: 180→(180 - val*1.8)
   const trackPath = arcPath(Math.PI, 0)
-  const fillEnd   = Math.PI - (val / 100) * Math.PI
-  const fillPath  = val > 0 ? arcPath(Math.PI, fillEnd) : ''
 
   const scoreColor = val >= 70 ? '#22C55E' : val >= 50 ? '#F59E0B' : '#EF4444'
   const circumference = Math.PI * r

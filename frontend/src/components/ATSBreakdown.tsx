@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   ShieldCheck, ShieldAlert, ShieldX,
   User, List, Search, Calendar, GraduationCap,
@@ -8,10 +8,14 @@ import Card from './ui/Card'
 import Badge from './ui/Badge'
 import ScoreBar from './ui/ScoreBar'
 
+import type { LucideIcon } from 'lucide-react'
+import type { ATSCheck, ATSSimulation } from '../types/api'
+
+
 // Weights mirror services/ats_simulator.py. Keyword density (25%) was removed:
 // it measured JD word overlap, which ATS Keyword Coverage already reports. Its
 // weight was shared across these seven in proportion to what each already had.
-const CHECK_META = {
+const CHECK_META: Record<string, { label: string; icon: LucideIcon; weight: string }> = {
   contact_info:        { label:'Contact Info',          icon:User,           weight:'11%' },
   section_headers:     { label:'Section Headers',       icon:List,           weight:'16%' },
   date_consistency:    { label:'Date Consistency',      icon:Calendar,       weight:'11%' },
@@ -21,33 +25,50 @@ const CHECK_META = {
   quantification:      { label:'Quantified Impact',     icon:TrendingUp,     weight:'20%' },
 }
 
-function statusFromScore(score) {
+function statusFromScore(score: number) {
   if (score >= 75) return 'pass'
   if (score >= 45) return 'warn'
   return 'fail'
 }
 
-const STATUS_STYLE = {
+interface StatusStyle {
+  color: string
+  bg: string
+  border: string
+  barColor: string
+}
+
+const STATUS_STYLE: Record<string, StatusStyle> = {
   pass: { color:'#16A34A', bg:'#F0FDF4', border:'#BBF7D0', barColor:'#22C55E' },
   warn: { color:'#D97706', bg:'#FFFBEB', border:'#FDE68A', barColor:'#F59E0B' },
   fail: { color:'#DC2626', bg:'#FEF2F2', border:'#FECACA', barColor:'#EF4444' },
 }
 
-const VERDICT_STYLE = {
+interface VerdictStyle {
+  color: string
+  bg: string
+  border: string
+  barColor?: string
+  icon: LucideIcon
+}
+
+const VERDICT_STYLE: Record<string, VerdictStyle> = {
   'ATS-Ready':        { color:'#16A34A', bg:'#F0FDF4', border:'#BBF7D0', icon:ShieldCheck },
   'Needs Improvement':{ color:'#D97706', bg:'#FFFBEB', border:'#FDE68A', icon:ShieldAlert },
   'High ATS Risk':    { color:'#DC2626', bg:'#FEF2F2', border:'#FECACA', icon:ShieldX     },
 }
 
-function CheckRow({ checkKey, data }) {
+function CheckRow({ checkKey, data }: { checkKey: string; data: ATSCheck }) {
   const [open, setOpen] = useState(false)
-  const meta   = CHECK_META[checkKey] || { label: checkKey, icon: Search, weight:'—' }
+  const meta   = CHECK_META[checkKey] ?? { label: checkKey, icon: Search, weight: '—' }
   const Icon   = meta.icon
   const status = statusFromScore(data.score)
-  const ss     = STATUS_STYLE[status]
+  // noUncheckedIndexedAccess: statusFromScore only ever returns these three,
+  // but the compiler cannot know that, and a fallback is cheaper than an assertion.
+  const ss     = STATUS_STYLE[status] ?? STATUS_STYLE.fail!
 
   // Build extra detail items from check-specific fields
-  const details = []
+  const details: string[] = []
   if (data.found?.length)           details.push(`Found: ${data.found.join(', ')}`)
   if (data.missing?.length)         details.push(`Missing: ${data.missing.join(', ')}`)
   if (data.headers_found?.length)   details.push(`Headers: ${data.headers_found.join(', ')}`)
@@ -57,7 +78,7 @@ function CheckRow({ checkKey, data }) {
   if (data.gap_detected)            details.push('Possible employment gap detected')
   if (data.degrees_found?.length)   details.push(`Degrees: ${data.degrees_found.join(', ')}`)
   if (data.word_count != null)      details.push(`~${data.word_count} words (~${data.estimated_pages} pages)`)
-  if (data.issues?.length)          data.issues.forEach(i => details.push(i))
+  if (data.issues?.length)          data.issues.forEach((i: string) => details.push(i))
   if (data.bullet_lines != null)    details.push(`${data.bullet_lines} bullet-point lines found`)
   if (data.count != null)           details.push(`${data.count} quantified achievement(s) detected`)
   if (data.samples?.length)         details.push(`Examples: ${data.samples.slice(0,3).join(' · ')}`)
@@ -95,13 +116,13 @@ function CheckRow({ checkKey, data }) {
         <div style={{ padding:'0 18px 14px 60px' }} className="animate-fade-in">
           <p style={{ fontSize:'0.78rem', color:'#6B7280', marginBottom: (details.length || data.evidence?.examples?.length) ? 8 : 0, lineHeight:1.55 }}>{data.note}</p>
           
-          {data.evidence?.examples?.length > 0 && (
+          {(data.evidence?.examples?.length ?? 0) > 0 && (
             <div style={{ background:'#F8FAFC', border:'1px solid #E2E8F0', borderRadius:8, padding:'8px 12px', marginBottom:8 }}>
               <span style={{ fontSize:'0.65rem', fontWeight:700, color:'#64748B', textTransform:'uppercase', letterSpacing:'0.05em', display:'block', marginBottom:4 }}>
                 Evidence & Concrete Examples
               </span>
               <ul style={{ margin:0, padding:0, listStyle:'none', display:'flex', flexDirection:'column', gap:4 }}>
-                {data.evidence.examples.map((ex, idx) => (
+                {(data.evidence?.examples ?? []).map((ex: string, idx: number) => (
                   <li key={idx} style={{ fontSize:'0.72rem', color:'#334155', fontFamily:'monospace', background:'#FFFFFF', padding:'3px 8px', borderRadius:4, border:'1px solid #E2E8F0' }}>
                     {ex}
                   </li>
@@ -125,7 +146,7 @@ function CheckRow({ checkKey, data }) {
   )
 }
 
-export default function ATSBreakdown({ atsData }) {
+export default function ATSBreakdown({ atsData }: { atsData?: ATSSimulation | null }) {
   if (!atsData) return (
     <Card padding={40} className="text-center">
       <ShieldAlert size={32} color="#E8EAF0" style={{ margin:'0 auto 12px', display:'block' }} />
@@ -134,7 +155,7 @@ export default function ATSBreakdown({ atsData }) {
   )
 
   const { overall_ats_score, checks, top_issues, verdict } = atsData
-  const vs = VERDICT_STYLE[verdict] || VERDICT_STYLE['Needs Improvement']
+  const vs = VERDICT_STYLE[verdict] ?? VERDICT_STYLE['High ATS Risk']!
   const VIcon = vs.icon
 
   const passCount = Object.values(checks).filter(c => c.score >= 75).length

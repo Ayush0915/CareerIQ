@@ -15,6 +15,7 @@ import time
 from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
+from core.tracing import trace_agent
 from models.schemas import LLMEvaluation
 
 logger = logging.getLogger(__name__)
@@ -129,16 +130,18 @@ async def llm_master_evaluate(
         # ceiling a slow provider holds the whole report open indefinitely and
         # the user never sees a result. The LLM section is optional, so timing
         # out to None is the intended degradation.
-        result = await asyncio.wait_for(
-            llm.complete_json(
-                build_prompt(resume_text, job_description, contact_info),
-                LLMEvaluation,
-                max_tokens=2000,
-                temperature=0.1,
-                schema_name="resume_evaluation",
-            ),
-            timeout=settings.llm_deadline_s,
-        )
+        with trace_agent("evaluator", model=settings.model_chain[0]) as span:
+            result = await asyncio.wait_for(
+                llm.complete_json(
+                    build_prompt(resume_text, job_description, contact_info),
+                    LLMEvaluation,
+                    max_tokens=2000,
+                    temperature=0.1,
+                    schema_name="resume_evaluation",
+                ),
+                timeout=settings.llm_deadline_s,
+            )
+            span["schema_valid"] = True
     except asyncio.TimeoutError:
         logger.error(
             "LLM evaluation exceeded %.0fs — returning the analysis without it",

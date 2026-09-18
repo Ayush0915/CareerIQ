@@ -11,6 +11,7 @@ import logging
 from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
+from core.tracing import trace_agent
 
 from services.fabrication_guard import describe, find_fabrications
 
@@ -24,7 +25,7 @@ UNAVAILABLE = "Could not generate this right now. Check the API key in backend/.
 LLM_DEADLINE_S = settings.llm_deadline_s
 
 
-async def _safe_text(prompt: str, *, max_tokens: int) -> str:
+async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> str:
     """Run a text completion, degrading to a readable message on failure.
 
     Never surfaces the raw exception: the previous implementation returned
@@ -32,9 +33,10 @@ async def _safe_text(prompt: str, *, max_tokens: int) -> str:
     internals to the user.
     """
     try:
-        return await asyncio.wait_for(
-            llm.complete_text(prompt, max_tokens=max_tokens), timeout=LLM_DEADLINE_S
-        )
+        with trace_agent("coach", model=settings.fast_model_chain[0], mode=mode):
+            return await asyncio.wait_for(
+                llm.complete_text(prompt, max_tokens=max_tokens), timeout=LLM_DEADLINE_S
+            )
     except asyncio.TimeoutError:
         logger.error("Coaching generation exceeded %.0fs — giving up", LLM_DEADLINE_S)
         return UNAVAILABLE

@@ -1,7 +1,15 @@
-import React from 'react'
 import Badge from './ui/Badge'
+import type { BadgeVariant } from './ui/Badge'
 
-const DOT_COLORS = {
+export interface SkillBadgeProps {
+  skill: string
+  variant?: BadgeVariant | 'neutral'
+  /** Given a handler, the badge becomes a button that opens its evidence. */
+  onSelect?: (skill: string) => void
+  selected?: boolean
+}
+
+const DOT_COLORS: Record<string, string> = {
   match:    '#22C55E',
   critical: '#EF4444',
   important:'#F59E0B',
@@ -9,10 +17,12 @@ const DOT_COLORS = {
   neutral:  '#9CA3AF',
 }
 
-export default function SkillBadge({ skill, variant = 'neutral', onSelect, selected = false }) {
+export default function SkillBadge({
+  skill, variant = 'neutral', onSelect, selected = false,
+}: SkillBadgeProps) {
   const dot = DOT_COLORS[variant] || DOT_COLORS.neutral
   const body = (
-    <Badge variant={variant}>
+    <Badge variant={variant === 'neutral' ? 'default' : variant}>
       <span style={{ width:6, height:6, borderRadius:'50%', background:dot, flexShrink:0 }} />
       {skill}
     </Badge>

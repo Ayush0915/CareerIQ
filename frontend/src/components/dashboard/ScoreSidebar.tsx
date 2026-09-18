@@ -1,11 +1,20 @@
-import React from 'react'
 import { BookOpen } from 'lucide-react'
 import AccordionSection from './AccordionSection'
 import AnalysisHistory from '../AnalysisHistory'
 
-const scoreColor = v => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
+import type { AnalysisResponse, CalibrationInfo } from '../../types/api'
 
-const pct = v => `${Math.round(v * 100)}%`
+interface ScoreSidebarProps {
+  data: AnalysisResponse
+  activeTab: string
+  onTabChange: (tab: string) => void
+  onSelectAnalysis?: (entry: unknown) => void
+}
+
+
+const scoreColor = (v: number) => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
+
+const pct = (v: number) => `${Math.round(v * 100)}%`
 
 /**
  * What this score has been observed to mean.
@@ -15,7 +24,7 @@ const pct = v => `${Math.round(v * 100)}%`
  * predicted something. Printing "26% were a good fit" beside a base rate of
  * 26% would read as a finding and is not one.
  */
-function CalibrationNote({ calibration: c }) {
+function CalibrationNote({ calibration: c }: { calibration: CalibrationInfo }) {
   const band = `${c.band_low}-${c.band_high - 1}`
 
   if (!c.informative) {
@@ -41,7 +50,9 @@ function CalibrationNote({ calibration: c }) {
   )
 }
 
-export default function ScoreSidebar({ data, activeTab, onTabChange, onSelectAnalysis }) {
+export default function ScoreSidebar({
+  data, onTabChange, onSelectAnalysis,
+}: ScoreSidebarProps) {
   const { semantic_match_score, ats_keyword_score, signal_noise, skill_gap_analysis, matching_skills, missing_skills } = data
   const fit = data.fit
 
@@ -68,7 +79,7 @@ export default function ScoreSidebar({ data, activeTab, onTabChange, onSelectAna
   // report its own set beside these; they disagreed, and only one of the two
   // could be checked.
   const sections   = data.section_scores ?? null
-  const sectionRow = (label, key, threshold) => ({
+  const sectionRow = (label: string, key: string, threshold: number) => ({
     label,
     status: (sections?.[key] ?? 0) >= threshold ? 'ok' : 'warn',
     note:   sections ? `${Math.round(sections[key] ?? 0)}%` : 'N/A',
@@ -147,7 +158,7 @@ export default function ScoreSidebar({ data, activeTab, onTabChange, onSelectAna
       )}
 
       {/* Unsupported skills — the lines a recruiter will probe */}
-      {fit?.unsupported_skills?.length > 6 && (
+      {(fit?.unsupported_skills?.length ?? 0) > 6 && (
         <>
           <div style={{ padding:'12px 20px' }}>
             <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:10, padding:'10px 12px' }}>
@@ -155,7 +166,7 @@ export default function ScoreSidebar({ data, activeTab, onTabChange, onSelectAna
                 Listed but not shown
               </div>
               <p style={{ fontSize:'0.7rem', color:'#6B7280', margin:0, lineHeight:1.5 }}>
-                {fit.unsupported_skills.length} skills appear only in a list. Move the
+                {fit?.unsupported_skills?.length ?? 0} skills appear only in a list. Move the
                 important ones into an experience bullet with what you built.
               </p>
             </div>

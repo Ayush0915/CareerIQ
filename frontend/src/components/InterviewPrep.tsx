@@ -1,5 +1,9 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { MessageSquare, ChevronDown, ChevronUp, Lightbulb, TrendingUp, Star, Zap } from 'lucide-react'
+
+import type { LucideIcon } from 'lucide-react'
+import type { LLMEvaluation } from '../types/api'
+
 
 const ANSWER_TIPS = [
   "Use the STAR method: Situation, Task, Action, Result.",
@@ -13,7 +17,7 @@ const QUESTION_TAGS = [
   'Behavioral', 'Technical', 'Situational', 'Culture Fit', 'Leadership', 'Problem Solving'
 ]
 
-function QuestionCard({ question, index }) {
+function QuestionCard({ question, index }: { question: string; index: number }) {
   const [open, setOpen] = useState(index === 0)
   const tip  = ANSWER_TIPS[index % ANSWER_TIPS.length]
   const tag  = QUESTION_TAGS[index % QUESTION_TAGS.length]
@@ -57,7 +61,14 @@ function QuestionCard({ question, index }) {
   )
 }
 
-function InsightCard({ icon: Icon, label, value, color, bg, border }) {
+function InsightCard({ icon: Icon, label, value, color, bg, border }: {
+  icon: LucideIcon
+  label: string
+  value: string
+  color: string
+  bg: string
+  border: string
+}) {
   return (
     <div className="ev-card" style={{ padding:'16px 18px', display:'flex', alignItems:'center', gap:14 }}>
       <div style={{ width:38, height:38, borderRadius:10, background:bg, border:`1px solid ${border}`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
@@ -71,7 +82,7 @@ function InsightCard({ icon: Icon, label, value, color, bg, border }) {
   )
 }
 
-export default function InterviewPrep({ llm }) {
+export default function InterviewPrep({ llm }: { llm?: LLMEvaluation | null }) {
   if (!llm) return (
     <div className="ev-card" style={{ padding:40, textAlign:'center' }}>
       <MessageSquare size={32} color="#E8EAF0" style={{ margin:'0 auto 12px', display:'block' }} />

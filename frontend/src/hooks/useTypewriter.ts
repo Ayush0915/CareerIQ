@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 
-/**
- * Custom hook for typewriter text effect
- * @param {string[]} phrases Array of phrases to cycle through
- * @param {Object} options Options for speed, pause, etc.
- * @returns {{ displayedText: string, isDeleting: boolean, isPaused: boolean }}
- */
-export function useTypewriter(phrases = [], options = {}) {
+export interface TypewriterOptions {
+  typingSpeed?: number
+  deletingSpeed?: number
+  pauseDuration?: number
+}
+
+/** Cycles through phrases with a typing effect, respecting prefers-reduced-motion. */
+export function useTypewriter(phrases: string[], options: TypewriterOptions = {}) {
   const {
     typingSpeed = 55,
     deletingSpeed = 25,
@@ -23,13 +24,13 @@ export function useTypewriter(phrases = [], options = {}) {
 
     // Respect prefers-reduced-motion OS setting
     if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDisplayedText(phrases[0])
+      setDisplayedText(phrases[0] ?? '')
       setIsPaused(true)
       return
     }
 
     const currentPhrase = phrases[phraseIndex] || ''
-    let timer
+    let timer: ReturnType<typeof setTimeout> | undefined
 
     if (isDeleting) {
       setIsPaused(false)

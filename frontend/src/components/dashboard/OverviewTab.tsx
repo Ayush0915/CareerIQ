@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 
 import { CheckCircle, AlertTriangle, FileText, Award, Brain } from 'lucide-react'
 import ScoreRing from '../ScoreRing'
@@ -7,9 +7,16 @@ import Badge from '../ui/Badge'
 import ScoreBar from '../ui/ScoreBar'
 import EvidencePanel from '../EvidencePanel'
 
-const scoreColor = v => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
+import type { AnalysisResponse, SkillMention } from '../../types/api'
 
-export function ScoreFitTab({ data }) {
+interface TabProps {
+  data: AnalysisResponse
+}
+
+
+const scoreColor = (v: number) => v >= 75 ? '#22C55E' : v >= 50 ? '#F59E0B' : '#EF4444'
+
+export function ScoreFitTab({ data }: TabProps) {
   const {
     semantic_match_score,
     ats_keyword_score,
@@ -32,8 +39,8 @@ export function ScoreFitTab({ data }) {
   // Each component of the score can show the lines that produced it. The claim
   // the product makes is that the number is explainable; this is where it has
   // to be true.
-  const [openComponent, setOpenComponent] = useState(null)
-  const toggle = name => setOpenComponent(current => (current === name ? null : name))
+  const [openComponent, setOpenComponent] = useState<string | null>(null)
+  const toggle = (name: string) => setOpenComponent(current => (current === name ? null : name))
   const evidence = data.skill_evidence || {}
 
   const COMPONENTS = {
@@ -58,7 +65,7 @@ export function ScoreFitTab({ data }) {
           const best = found?.mentions?.[0]
           return best ? { ...best, section: `${skill} · ${best.section}` } : null
         })
-        .filter(Boolean)
+        .filter((m): m is SkillMention => m !== null)
         .slice(0, 8),
       empty: 'None of the job\'s skills appear in the resume.',
     },
@@ -73,7 +80,7 @@ export function ScoreFitTab({ data }) {
       empty: 'No weak phrases found — this score is being held down by sentence length or a shortage of quantified lines rather than by specific wording.',
     },
   }
-  const open = openComponent ? COMPONENTS[openComponent] : null
+  const open = openComponent ? COMPONENTS[openComponent as keyof typeof COMPONENTS] : null
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }} className="animate-fade-up">

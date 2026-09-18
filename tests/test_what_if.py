@@ -161,6 +161,6 @@ class TestTheResponseCarriesIt:
 
         tab = (
             pathlib.Path(__file__).resolve().parent.parent
-            / "frontend/src/components/dashboard/SkillsTab.jsx"
+            / "frontend/src/components/dashboard/SkillsTab.tsx"
         ).read_text(encoding="utf-8")
         assert "where the experience is real" in tab

@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
+from core.tracing import trace_agent
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -169,25 +170,30 @@ async def extract_with_agent(
     if not llm.is_configured():
         return AgentResult()
 
-    try:
-        extraction = await asyncio.wait_for(
-            llm.complete_json(
-                build_prompt(resume_text, contact_info),
-                SkillExtraction,
-                max_tokens=1500,
-                temperature=0.0,
-                schema_name="skill_extraction",
-            ),
-            timeout=settings.llm_deadline_s,
-        )
-    except asyncio.TimeoutError:
-        logger.error("Skill agent exceeded %.0fs", settings.llm_deadline_s)
-        return AgentResult(called=True, failed=True)
-    except llm.LLMError as exc:
-        logger.error("Skill agent failed: %s", exc)
-        return AgentResult(called=True, failed=True)
+    with trace_agent("skill_extractor", model=settings.model_chain[0]) as span:
+        try:
+            extraction = await asyncio.wait_for(
+                llm.complete_json(
+                    build_prompt(resume_text, contact_info),
+                    SkillExtraction,
+                    max_tokens=1500,
+                    temperature=0.0,
+                    schema_name="skill_extraction",
+                ),
+                timeout=settings.llm_deadline_s,
+            )
+        except asyncio.TimeoutError:
+            logger.error("Skill agent exceeded %.0fs", settings.llm_deadline_s)
+            return AgentResult(called=True, failed=True)
+        except llm.LLMError as exc:
+            logger.error("Skill agent failed: %s", exc)
+            return AgentResult(called=True, failed=True)
 
-    result = check(extraction, resume_text)
+        result = check(extraction, resume_text)
+        # The number this agent exists to be judged on, recorded per call.
+        span["claimed"] = len(result.verified) + len(result.rejected)
+        span["verified"] = len(result.verified)
+        span["fabrication_rate"] = result.fabrication_rate
     if result.rejected:
         logger.info(
             "Skill agent: %d of %d claims unverified (%.0f%%)",

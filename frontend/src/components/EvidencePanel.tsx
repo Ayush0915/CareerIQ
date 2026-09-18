@@ -1,7 +1,16 @@
-import React from 'react'
 import { Quote, AlertCircle, Hash } from 'lucide-react'
 
-const SECTION_LABELS = {
+import type { SkillMention } from '../types/api'
+
+export interface EvidencePanelProps {
+  title?: string
+  subtitle?: string
+  mentions?: SkillMention[]
+  emptyMessage?: string
+}
+
+
+const SECTION_LABELS: Record<string, string> = {
   experience: 'Experience',
   projects: 'Projects',
   skills: 'Skills list',
@@ -19,7 +28,9 @@ const SECTION_LABELS = {
  * summarised version would be one more claim to take on trust, which is the
  * thing the evidence weighting exists to avoid.
  */
-export default function EvidencePanel({ title, subtitle, mentions = [], emptyMessage }) {
+export default function EvidencePanel({
+  title, subtitle, mentions = [], emptyMessage,
+}: EvidencePanelProps) {
   if (!title) return null
 
   return (

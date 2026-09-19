@@ -8,48 +8,29 @@ low score.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
-import time
 
 from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
 from core.tracing import trace_agent
+from core.ttl_cache import TTLCache, cache_key
 from models.schemas import LLMEvaluation
 
 logger = logging.getLogger(__name__)
 
 CACHE_TTL = settings.llm_cache_ttl_s
-_eval_cache: dict[str, tuple[float, LLMEvaluation]] = {}
+
+_cache: TTLCache[LLMEvaluation] = TTLCache(CACHE_TTL, settings.llm_cache_max_entries)
+
+#: The same dict, under the name the cache tests already use.
+_eval_cache = _cache.store
 
 
-# ── Cache ─────────────────────────────────────────────────────────────────────
+# ── Cache ────────────────────────────────────────────────────────────
 
 def _get_cache_key(resume_text: str, job_description: str) -> str:
-    content = f"{resume_text.strip()}|||{job_description.strip()}".encode()
-    return hashlib.sha256(content).hexdigest()
-
-
-def _get_cached(key: str) -> LLMEvaluation | None:
-    entry = _eval_cache.get(key)
-    if entry is None:
-        return None
-    timestamp, result = entry
-    if time.time() - timestamp < CACHE_TTL:
-        return result
-    del _eval_cache[key]
-    return None
-
-
-def _set_cached(key: str, result: LLMEvaluation) -> None:
-    now = time.time()
-    if len(_eval_cache) > settings.llm_cache_max_entries:
-        for stale in [k for k, (ts, _) in _eval_cache.items() if now - ts >= CACHE_TTL]:
-            del _eval_cache[stale]
-        if len(_eval_cache) > settings.llm_cache_max_entries:
-            _eval_cache.clear()
-    _eval_cache[key] = (now, result)
+    return cache_key(resume_text, job_description)
 
 
 # ── Prompt ────────────────────────────────────────────────────────────────────
@@ -114,8 +95,8 @@ async def llm_master_evaluate(
     Returns ``None`` when the LLM is unavailable so the caller can render the
     deterministic half of the analysis, rather than fabricating zeros.
     """
-    cache_key = _get_cache_key(resume_text, job_description)
-    cached = _get_cached(cache_key)
+    key = _get_cache_key(resume_text, job_description)
+    cached = _cache.get(key)
     if cached is not None:
         logger.info("LLM evaluation cache hit")
         return cached
@@ -151,9 +132,15 @@ async def llm_master_evaluate(
     except llm.LLMPolicyError as exc:
         logger.error("LLM evaluation blocked by account policy:\n%s", exc)
         return None
+    except llm.LLMQuotaError as exc:
+        # One line, not a stack of provider JSON: the allowance is spent, the
+        # circuit breaker in core.llm now knows it, and /analyze reports it to
+        # the user rather than dropping the section silently.
+        logger.warning("LLM evaluation skipped — %s", exc)
+        return None
     except llm.LLMError as exc:
         logger.error("LLM evaluation failed: %s", exc)
         return None
 
-    _set_cached(cache_key, result)
+    _cache.set(key, result)
     return result

@@ -34,6 +34,7 @@ from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
 from core.tracing import trace_agent
+from core.ttl_cache import TTLCache, cache_key
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -88,6 +89,20 @@ class AgentResult:
                 for skill, quote, reason in self.rejected[:10]
             ],
         }
+
+
+#: Verified extractions, keyed on the resume text the model was shown.
+#:
+#: The evaluator has had a cache since it was written; this agent shipped
+#: without one, which meant an analysis of an unchanged resume spent two
+#: requests where it needed none. On a 50-request daily allowance that is the
+#: difference between 25 analyses and 50, so it is not a micro-optimisation.
+#: Keyed on the resume alone, because the job description is not in this
+#: agent's prompt — keying on it too would miss every cache hit from a user
+#: testing one resume against several postings, which is the common case.
+_cache: TTLCache[AgentResult] = TTLCache(
+    settings.llm_cache_ttl_s, settings.llm_cache_max_entries
+)
 
 
 def _normalize(text: str) -> str:
@@ -170,6 +185,12 @@ async def extract_with_agent(
     if not llm.is_configured():
         return AgentResult()
 
+    key = cache_key(resume_text)
+    cached = _cache.get(key)
+    if cached is not None:
+        logger.info("Skill agent cache hit")
+        return cached
+
     with trace_agent("skill_extractor", model=settings.model_chain[0]) as span:
         try:
             extraction = await asyncio.wait_for(
@@ -185,6 +206,12 @@ async def extract_with_agent(
         except asyncio.TimeoutError:
             logger.error("Skill agent exceeded %.0fs", settings.llm_deadline_s)
             return AgentResult(called=True, failed=True)
+        except llm.LLMQuotaError as exc:
+            # Not this agent's failure and not worth a stack trace: the
+            # allowance is spent, core.llm has recorded when it returns, and
+            # /analyze tells the user rather than showing an empty section.
+            logger.warning("Skill agent skipped — %s", exc)
+            return AgentResult(called=True, failed=True)
         except llm.LLMError as exc:
             logger.error("Skill agent failed: %s", exc)
             return AgentResult(called=True, failed=True)
@@ -194,6 +221,10 @@ async def extract_with_agent(
         span["claimed"] = len(result.verified) + len(result.rejected)
         span["verified"] = len(result.verified)
         span["fabrication_rate"] = result.fabrication_rate
+    # Only successes are cached: a failure says something about today's quota
+    # or the network, not about this resume, and caching it would keep the
+    # agent silent for an hour after a single blip.
+    _cache.set(key, result)
     if result.rejected:
         logger.info(
             "Skill agent: %d of %d claims unverified (%.0f%%)",

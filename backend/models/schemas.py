@@ -219,6 +219,33 @@ class FitBreakdown(BaseModel):
     notes:              list[str] = []
 
 
+class LLMStatus(BaseModel):
+    """Why the AI half of the report is or is not there.
+
+    A missing ``llm_evaluation`` used to be indistinguishable from an
+    evaluation the model declined to give: the section simply was not in the
+    payload, and the front end rendered nothing. Three different causes — no
+    key configured, the daily allowance spent, a provider failure — all looked
+    like the same blank space. This field is the difference between a bug the
+    user reports and a state they understand.
+    """
+
+    available:     bool
+    #: Machine-readable cause: ``quota_exhausted``, ``not_configured``,
+    #: ``failed``, or None when the sections are present.
+    reason:        str | None = None
+    #: ISO-8601 UTC instant the allowance is expected back, when the provider
+    #: reports one. Only ever set for ``quota_exhausted``.
+    retry_at:      str | None = None
+    retry_after_s: int | None = None
+    #: One sentence, already phrased for a reader.
+    message:       str = ""
+    #: The model the evaluation was asked of. Sent so the UI can name it
+    #: instead of carrying a hardcoded model name that goes stale the first
+    #: time the chain is reconfigured.
+    model:         str | None = None
+
+
 class AnalysisResponse(BaseModel):
     # Core scores
     semantic_match_score:  float
@@ -260,6 +287,8 @@ class AnalysisResponse(BaseModel):
     skill_evidence:   dict[str, SkillEvidenceInfo] | None = None
     # Text a reader cannot see, removed before scoring.
     hidden_text:      HiddenTextInfo | None = None
+    # Why the AI sections above are missing, when they are.
+    llm_status:       LLMStatus | None = None
     # New: metadata
     contact_info:     dict[str, str] | None = None
     word_count:       int | None = None

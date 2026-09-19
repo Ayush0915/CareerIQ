@@ -193,6 +193,19 @@ export interface FitBreakdown {
   notes: string[]
 }
 
+/** Why the AI half of the report is or is not there. */
+export interface LLMStatus {
+  available: boolean
+  /** 'quota_exhausted' | 'not_configured' | 'failed', or null when available. */
+  reason?: string | null
+  /** ISO-8601 UTC instant the allowance returns. Only set for quota_exhausted. */
+  retry_at?: string | null
+  retry_after_s?: number | null
+  message?: string
+  /** The model the evaluation was asked of, so the UI need not hardcode one. */
+  model?: string | null
+}
+
 export interface AnalysisResponse {
   semantic_match_score: number
   ats_keyword_score: number
@@ -214,6 +227,8 @@ export interface AnalysisResponse {
   section_scores?: Record<string, number> | null
   ats_simulation?: ATSSimulation | null
   hidden_text?: HiddenTextInfo | null
+  /** Optional because history entries saved before this field predate it. */
+  llm_status?: LLMStatus | null
   skill_evidence?: Record<string, SkillEvidence> | null
   what_if?: WhatIfSuggestion[]
   calibration?: CalibrationInfo | null

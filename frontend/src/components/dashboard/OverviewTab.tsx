@@ -6,6 +6,7 @@ import Card from '../ui/Card'
 import Badge from '../ui/Badge'
 import ScoreBar from '../ui/ScoreBar'
 import EvidencePanel from '../EvidencePanel'
+import LLMStatusNotice, { modelLabel } from '../LLMStatusNotice'
 
 import type { AnalysisResponse, SkillMention } from '../../types/api'
 
@@ -109,13 +110,22 @@ export function ScoreFitTab({ data }: TabProps) {
         </div>
       </Card>
 
+      {/* Why the AI sections below are missing, when they are */}
+      <LLMStatusNotice status={data.llm_status} />
+
       {/* AI Job Match Reasoning */}
       {matchReasoning && (
         <Card padding={20} borderLeft="4px solid #5147E5">
           <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
             <Brain size={18} color="#5147E5" />
             <h3 style={{ fontWeight:700, color:'#1A1D2E', fontSize:'0.95rem', margin:0 }}>AI Fit Reasoning</h3>
-            <Badge variant="accent" style={{ fontSize:'0.62rem', marginLeft:'auto' }}>Qwen 3.6 27b</Badge>
+            {/* Named by the response, not hardcoded: the badge read "Qwen 3.6 27b"
+                for months after the chain moved to a different model. */}
+            {modelLabel(data.llm_status?.model) && (
+              <Badge variant="accent" style={{ fontSize:'0.62rem', marginLeft:'auto' }}>
+                {modelLabel(data.llm_status?.model)}
+              </Badge>
+            )}
           </div>
           <p style={{ fontSize:'0.85rem', color:'#4B5563', lineHeight:1.65, margin:0 }}>{matchReasoning}</p>
         </Card>

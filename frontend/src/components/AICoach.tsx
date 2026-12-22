@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Copy, FileText, Loader2, Sparkles, Zap } from 'lucide-react'
 import { generateCoaching } from '../services/api'
+import { renderInlineMarkdown, stripInlineMarkdown } from '../utils/inlineMarkdown'
 
 import type { AnalysisResponse, CoachingMode } from '../types/api'
 
@@ -128,10 +129,10 @@ export default function AICoach({ analysisData }: { analysisData: AnalysisRespon
               </div>
               <h4 style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1A1D2E', margin: 0 }}>{mode.label}</h4>
             </div>
-            <CopyButton text={results[mode.id] ?? ''} />
+            <CopyButton text={stripInlineMarkdown(results[mode.id] ?? '')} />
           </div>
           <pre style={{ fontSize: '0.82rem', color: '#374151', whiteSpace: 'pre-wrap', fontFamily: "'Inter', sans-serif", lineHeight: 1.65, margin: 0 }}>
-            {results[mode.id] ?? ''}
+            {renderInlineMarkdown(results[mode.id] ?? '')}
           </pre>
         </div>
       ))}

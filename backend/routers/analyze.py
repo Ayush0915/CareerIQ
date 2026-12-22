@@ -89,8 +89,8 @@ def _llm_status(sections_present: bool) -> LLMStatus:
             available=False,
             reason="failed",
             message=(
-                "AI analysis could not be completed this time. Everything else "
-                "below is unaffected."
+                "The free AI model was too slow or busy this time. Everything "
+                "else below is unaffected; run the analysis again to retry."
             ),
         )
 

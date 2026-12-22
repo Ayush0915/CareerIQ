@@ -7,6 +7,11 @@ from pydantic import BaseModel, field_validator
 # stray slash or colon ("/SUMMARY: ...", ": Add ...", "- Add ...", "2. Add ..."). The UI numbers the
 # items itself, so the leftover marker was shown to the user verbatim.
 _LIST_MARKER = re.compile(r"^\s*(?:[/\\*\-•·>:]+|\d{1,2}[.)](?=\s))\s*")
+# The prompt asks each improvement to name its section; the model writes it as
+# "EXPERIENCE:" on one run and "experience:" on the next. Shown one way.
+_SECTION_PREFIX = re.compile(
+    r"^(summary|experience|skills|projects|education|certifications)\s*:", re.I
+)
 
 
 class TopMatch(BaseModel):
@@ -88,7 +93,11 @@ class LLMEvaluationPublic(BaseModel):
     @classmethod
     def _strip_list_markers(cls, items: list[str]) -> list[str]:
         cleaned = (_LIST_MARKER.sub("", item, count=1).strip() for item in items)
-        return [item for item in cleaned if item]
+        return [
+            _SECTION_PREFIX.sub(lambda m: m.group(1).upper() + ":", item, count=1)
+            for item in cleaned
+            if item
+        ]
 
 
 class LLMEvaluation(LLMEvaluationPublic):

@@ -5,22 +5,37 @@ import type { LucideIcon } from 'lucide-react'
 import type { LLMEvaluation } from '../types/api'
 
 
-const ANSWER_TIPS = [
-  "Use the STAR method: Situation, Task, Action, Result.",
-  "Lead with a specific metric or outcome wherever possible.",
-  "Keep your answer under 2 minutes — crisp and confident.",
-  "Tie your answer back to the job description requirements.",
-  "Avoid vague phrases like 'I helped' — say exactly what YOU did.",
-]
+/**
+ * What kind of question this is, read from its own wording.
+ *
+ * The tag and tip used to be picked by position, so question 1 was always
+ * "Behavioral" with a STAR tip and question 4 always "Culture Fit", whatever
+ * they asked: a Kubernetes deployment question was labelled Behavioral.
+ */
+export type QuestionKind = 'Behavioral' | 'Leadership' | 'Situational' | 'Technical'
 
-const QUESTION_TAGS = [
-  'Behavioral', 'Technical', 'Situational', 'Culture Fit', 'Leadership', 'Problem Solving'
-]
+const BEHAVIORAL = /\b(tell me about a time|describe a (time|situation)|give (me |us )?an example|a time (when|you)|have you ever|biggest (challenge|mistake)|conflict|failure)\b/i
+const LEADERSHIP = /\b(mentor(ed|ing)?|your team|led a team|leading a team|manage(d)? (a |your )?team|stakeholders?|delegat\w*|disagree(ment)?s?)\b/i
+const SITUATIONAL = /\b(what would you do|imagine|suppose|if you (were|had|joined)|walk us through what you would do)\b/i
+
+export function classifyQuestion(question: string): QuestionKind {
+  if (BEHAVIORAL.test(question)) return LEADERSHIP.test(question) ? 'Leadership' : 'Behavioral'
+  if (LEADERSHIP.test(question)) return 'Leadership'
+  if (SITUATIONAL.test(question)) return 'Situational'
+  return 'Technical'
+}
+
+const TIPS: Record<QuestionKind, string> = {
+  Behavioral: 'Use the STAR method: Situation, Task, Action, Result — and end on a number.',
+  Leadership: 'Say what YOU decided and how the team responded; name the outcome, not just the effort.',
+  Situational: 'State your first step, the trade-off you would weigh, and how you would know it worked.',
+  Technical: 'Reason out loud: the approach, the trade-offs you considered, and where you have done it before.',
+}
 
 function QuestionCard({ question, index }: { question: string; index: number }) {
   const [open, setOpen] = useState(index === 0)
-  const tip  = ANSWER_TIPS[index % ANSWER_TIPS.length]
-  const tag  = QUESTION_TAGS[index % QUESTION_TAGS.length]
+  const tag  = classifyQuestion(question)
+  const tip  = TIPS[tag]
 
   return (
     <div className="ev-card" style={{ overflow:'hidden', padding:0 }}>

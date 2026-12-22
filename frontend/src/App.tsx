@@ -163,7 +163,7 @@ function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
               {[
                 { icon:CheckCircle2, text:'No sign-up required' },
                 { icon:Shield,       text:'Not stored on our servers' },
-                { icon:Zap,          text:'Results in ~10s'     },
+                { icon:Zap,          text:'Results in ~20s'     },
               ].map((t,i) => (
                 <span key={i} className="flex items-center gap-1.25 text-[0.72rem] text-subtle font-medium">
                   <t.icon size={12} color="#22C55E" /> {t.text}
@@ -194,7 +194,7 @@ function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
           {[
             { value:'7',              label:'ATS Checks Per Report', icon:BarChart3,   color:'#5147E5' },
             { value:'2',              label:'AI Coaching Tools',    icon:Brain,       color:'#22C55E' },
-            { value:'<10s',           label:'Analysis Time',        icon:Zap,         color:'#F59E0B' },
+            { value:'~20s',           label:'Analysis Time',        icon:Zap,         color:'#F59E0B' },
             { value:'OpenRouter',    label:'AI Powered By',          icon:ShieldCheck, color:'#3B82F6' },
           ].map((s,i) => (
             <div key={i} className="text-center">

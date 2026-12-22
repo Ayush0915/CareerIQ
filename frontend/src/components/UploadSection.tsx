@@ -17,14 +17,20 @@ export default function UploadSection({ onSubmit, loading }: UploadSectionProps)
   const [jd, setJd] = useState('')
   const [jdFile, setJdFile] = useState<File | null>(null)
   const [isJdFocused, setIsJdFocused] = useState(false)
+  // A rejected drop used to do nothing at all: the file just did not appear.
+  const [fileError, setFileError] = useState<string | null>(null)
+  const rejected = (what: string, types: string) => () =>
+    setFileError(`That ${what} wasn't accepted. Please use a ${types} file under 5 MB.`)
 
   // Resume dropzone
   const onDropResume = useCallback((accepted: File[]) => {
-    if (accepted[0]) setFile(accepted[0])
+    if (accepted[0]) { setFile(accepted[0]); setFileError(null) }
   }, [])
 
   const { getRootProps: getResumeRootProps, getInputProps: getResumeInputProps, isDragActive: isResumeDragActive } = useDropzone({
     onDrop: onDropResume,
+    onDropRejected: rejected('resume', 'PDF or DOCX'),
+    maxSize: 5 * 1024 * 1024,
     accept: {
       'application/pdf': ['.pdf'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
@@ -34,11 +40,13 @@ export default function UploadSection({ onSubmit, loading }: UploadSectionProps)
 
   // JD PDF dropzone
   const onDropJd = useCallback((accepted: File[]) => {
-    if (accepted[0]) setJdFile(accepted[0])
+    if (accepted[0]) { setJdFile(accepted[0]); setFileError(null) }
   }, [])
 
   const { getRootProps: getJdRootProps, getInputProps: getJdInputProps, isDragActive: isJdDragActive } = useDropzone({
     onDrop: onDropJd,
+    onDropRejected: rejected('job description', 'PDF'),
+    maxSize: 5 * 1024 * 1024,
     accept: {
       'application/pdf': ['.pdf'],
     },
@@ -262,6 +270,11 @@ export default function UploadSection({ onSubmit, loading }: UploadSectionProps)
 
       {/* Submit Button */}
       <div>
+        {fileError && (
+          <p role="alert" style={{ fontSize:'0.78rem', color:'#DC2626', background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:8, padding:'8px 12px', margin:'0 0 10px' }}>
+            {fileError}
+          </p>
+        )}
         <button
           onClick={() => canSubmit && onSubmit(file, jdMode === 'text' ? jd : '', jdMode === 'pdf' ? jdFile : null)}
           disabled={!canSubmit}

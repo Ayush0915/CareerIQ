@@ -6,7 +6,6 @@ from contextlib import asynccontextmanager
 
 from core.config import settings
 from core.limiter import limiter
-from core.tracing import flush as flush_traces
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -62,10 +61,6 @@ async def lifespan(app: FastAPI):
             logger.warning("Embedding warm-up failed (%s); will load on demand.", exc)
 
     yield
-
-    # Anything the tracer buffered goes out before the process ends. A no-op
-    # when tracing is off, which is the default.
-    flush_traces()
 
 
 # ── App ───────────────────────────────────────────────────────────────────────

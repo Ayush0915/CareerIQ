@@ -1,12 +1,10 @@
 import asyncio
-import datetime
 import json
 import logging
 import os
 import tempfile
 import time
 
-from core import llm
 from core.config import settings
 from core.limiter import limiter
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -17,7 +15,6 @@ from models.schemas import (
     FitBreakdown,
     HiddenTextInfo,
     LLMEvaluation,
-    LLMStatus,
     TopMatch,
 )
 from services.ats_simulator import simulate_ats
@@ -51,50 +48,6 @@ router = APIRouter()
 
 MAX_FILE_SIZE  = settings.max_file_size_bytes
 MAX_JD_LENGTH  = settings.max_jd_length
-
-
-def _llm_status(sections_present: bool) -> LLMStatus:
-    """Explain the AI sections’ absence, so the front end need not guess.
-
-    Deliberately consults the provider state rather than only the result: a
-    spent daily allowance and a one-off provider error both produce ``None``
-    here, and only the first can be given a time to come back.
-    """
-    state = llm.availability()
-
-    if state["reason"] == "quota_exhausted":
-        reset_at = float(state["retry_at"] or 0.0)
-        when = datetime.datetime.fromtimestamp(reset_at, datetime.timezone.utc)
-        return LLMStatus(
-            available=False,
-            reason="quota_exhausted",
-            retry_at=when.isoformat(timespec="minutes"),
-            retry_after_s=max(0, int(reset_at - time.time())),
-            message=(
-                f"AI analysis is unavailable until {when:%H:%M} UTC — today’s "
-                f"free-model allowance is spent. Everything else below is "
-                f"unaffected."
-            ),
-        )
-
-    if state["reason"] == "not_configured":
-        return LLMStatus(
-            available=False,
-            reason="not_configured",
-            message="AI analysis is off — no model API key is configured.",
-        )
-
-    if not sections_present:
-        return LLMStatus(
-            available=False,
-            reason="failed",
-            message=(
-                "AI analysis could not be completed this time. Everything else "
-                "below is unaffected."
-            ),
-        )
-
-    return LLMStatus(available=True, model=settings.model_chain[0])
 
 
 def _run_sync(fn, *args):
@@ -409,7 +362,6 @@ async def analyze_resume(
                     evidence, list({*resume_skills, *jd_skills})
                 ),
                 hidden_text           = HiddenTextInfo(**hidden_text) if hidden_text else None,
-                llm_status            = _llm_status(llm_result is not None),
                 fit                   = FitBreakdown(**fit.to_dict()),
                 contact_info          = contact_info,
                 word_count            = word_count,

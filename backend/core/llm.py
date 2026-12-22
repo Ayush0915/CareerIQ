@@ -6,13 +6,10 @@ refactor.
 
 ## Why there is a degradation ladder
 
-Schema-enforced output is the right way to get JSON out of a model, and on the
-free tier it is patchy rather than absent: as of 2026-09, 7 of the 22 free
-OpenRouter models advertise ``structured_outputs``, including this project's
-primary. The three fallbacks do not, and the strict rung sets
-``provider.require_parameters``, which filters them out — so for JSON calls the
-chain is effectively single-model and the ladder is what covers a model that
-cannot enforce a schema. It negotiates downwards:
+Schema-enforced output is the right way to get JSON out of a model, but on the
+free tier it is mostly unavailable — at the time of writing only one of the
+sixteen free OpenRouter models advertises ``structured_outputs``, and that one
+is scheduled for retirement.  So this module negotiates downwards:
 
   1. ``strict``       — ``response_format: json_schema`` with ``strict: true``
                         plus ``provider.require_parameters`` so requests only
@@ -30,11 +27,9 @@ per model per process rather than on every call.
 from __future__ import annotations
 
 import asyncio
-import datetime
 import json
 import logging
 import re
-import time
 from typing import Any, TypeVar
 
 from openai import APIError, APITimeoutError, AsyncOpenAI, RateLimitError
@@ -82,27 +77,6 @@ class LLMPolicyError(LLMError):
     actionable message beats walking the whole ladder to arrive at the same
     404 three times.
     """
-
-
-class LLMQuotaError(LLMError):
-    """The account's request allowance is spent until a known future time.
-
-    Distinct from every other 429. OpenRouter uses the same status code for
-    "you are going too fast, wait a moment" and "you have used all 50 free
-    requests for today, come back after midnight UTC" — and the remedies are
-    opposites. The first wants a short backoff; the second cannot be fixed by
-    waiting any amount of time this request is willing to wait.
-
-    Before this existed, a spent daily allowance was retried three times per
-    output-mode rung, across three rungs, by two agents running concurrently:
-    18 requests that could not succeed, 14 seconds of a 33-second analysis,
-    for a condition whose own error body said it would not clear for 11 hours.
-    """
-
-    def __init__(self, message: str, reset_at: float | None = None):
-        super().__init__(message)
-        #: Unix timestamp the allowance resets, when the provider tells us.
-        self.reset_at = reset_at
 
 
 class LLMTruncatedError(LLMError):
@@ -323,118 +297,6 @@ def _build_body(
     return body
 
 
-# What a spent allowance says, as opposed to a momentary throttle. Matched on
-# the message and on OpenRouter's own limit_source field rather than on the
-# status code, because 429 alone cannot tell the two apart.
-_QUOTA_MARKERS = (
-    "free-models-per-day",
-    "openrouter_free_tier_daily",
-    "requests per day",
-    "daily limit",
-    "add 10 credits",
-    "insufficient credits",
-    "quota",
-)
-
-
-def _is_quota_exhausted(exc: Exception) -> bool:
-    """True when waiting a few seconds cannot possibly help."""
-    text = str(exc).lower()
-    if "rate limit" not in text and "429" not in text and "quota" not in text:
-        return False
-    return any(marker in text for marker in _QUOTA_MARKERS)
-
-
-def _quota_reset_at(exc: Exception) -> float | None:
-    """The reset timestamp the provider reports, in seconds, if it reports one.
-
-    OpenRouter sends X-RateLimit-Reset in milliseconds inside the error body.
-    Anything that does not parse, or that lands in the past or absurdly far in
-    the future, is discarded — a bad timestamp would either disable the
-    feature forever or not at all, and both are worse than not knowing.
-    """
-    match = re.search(r"'X-RateLimit-Reset':\s*'(\d+)'", str(exc))
-    if not match:
-        return None
-    try:
-        reset = int(match.group(1)) / 1000.0
-    except ValueError:
-        return None
-    now = time.time()
-    if not (now < reset < now + 48 * 3600):
-        return None
-    return reset
-
-
-# ── The circuit breaker ───────────────────────────────────────────────────
-#
-# One process-wide gate. Once the provider says the allowance is spent and
-# when it returns, every later call fails instantly instead of rediscovering
-# the same fact over the network. The deterministic pipeline is unaffected, so
-# the user still gets their report — just without the optional AI sections,
-# and seconds sooner.
-_quota_blocked_until: float | None = None
-
-
-def _block_until(reset_at: float | None) -> None:
-    global _quota_blocked_until
-    # No reported reset: hold for a short while rather than forever, so a
-    # misread error cannot disable the feature for the life of the process.
-    _quota_blocked_until = reset_at or (time.time() + 300)
-    logger.warning(
-        "LLM allowance spent; skipping model calls until %s",
-        datetime.datetime.fromtimestamp(
-            _quota_blocked_until, datetime.timezone.utc
-        ).isoformat(timespec="seconds"),
-    )
-
-
-def quota_blocked_until() -> float | None:
-    """When the allowance is expected back, or None if calls may proceed."""
-    global _quota_blocked_until
-    if _quota_blocked_until is None:
-        return None
-    if time.time() >= _quota_blocked_until:
-        # The window passed. Clear it and let the next call find out for real.
-        _quota_blocked_until = None
-        return None
-    return _quota_blocked_until
-
-
-def reset_quota_block() -> None:
-    """Test hook, and a way for an operator to force a retry."""
-    global _quota_blocked_until
-    _quota_blocked_until = None
-
-
-def availability() -> dict[str, object]:
-    """Whether a model call can succeed right now, in a shape /analyze can send.
-
-    The AI sections are optional, and when they are missing the user is owed
-    the reason. "Unavailable until 00:00 UTC" is a different message from
-    "your key is not set up", and both are different from a section that is
-    simply absent — which is what the front end used to show for all three.
-    """
-    if not is_configured():
-        return {"available": False, "reason": "not_configured", "retry_at": None}
-    until = quota_blocked_until()
-    if until is not None:
-        return {"available": False, "reason": "quota_exhausted", "retry_at": until}
-    return {"available": True, "reason": None, "retry_at": None}
-
-
-def _raise_if_blocked() -> None:
-    until = quota_blocked_until()
-    if until is None:
-        return
-    when = datetime.datetime.fromtimestamp(until, datetime.timezone.utc)
-    raise LLMQuotaError(
-        f"The daily allowance for free models is spent. It resets at "
-        f"{when.isoformat(timespec='minutes')}.",
-        reset_at=until,
-    )
-
-
 def _strip_reasoning_flag(body: dict[str, Any]) -> bool:
     """Remove the reasoning-off flag in place. True if there was one to remove.
 
@@ -476,12 +338,6 @@ async def _send(body: dict[str, Any], *, allow_truncated: bool = False) -> str:
             last_error = exc
             if _looks_like_policy_block(exc):
                 raise LLMPolicyError(POLICY_HELP) from exc
-            if _is_quota_exhausted(exc):
-                # Not a throttle. Backoff cannot bridge a daily reset, and the
-                # next two attempts would report the same thing more slowly.
-                reset_at = _quota_reset_at(exc)
-                _block_until(reset_at)
-                raise LLMQuotaError(str(exc), reset_at=reset_at) from exc
             if _reasoning_is_mandatory(exc) and _strip_reasoning_flag(body):
                 logger.info("Endpoint requires reasoning — resending with it enabled")
                 continue
@@ -494,10 +350,6 @@ async def _send(body: dict[str, Any], *, allow_truncated: bool = False) -> str:
             last_error = exc
             if _looks_like_policy_block(exc):
                 raise LLMPolicyError(POLICY_HELP) from exc
-            if _is_quota_exhausted(exc):
-                reset_at = _quota_reset_at(exc)
-                _block_until(reset_at)
-                raise LLMQuotaError(str(exc), reset_at=reset_at) from exc
             if _reasoning_is_mandatory(exc) and _strip_reasoning_flag(body):
                 logger.info("Endpoint requires reasoning — resending with it enabled")
                 continue
@@ -524,7 +376,6 @@ async def complete_text(
             "No LLM API key configured. Set OPENROUTER_API_KEY in backend/.env "
             "(free key at https://openrouter.ai/keys)."
         )
-    _raise_if_blocked()
     chain = models or settings.fast_model_chain
     # allow_truncated: a coaching paragraph cut short is still worth showing;
     # a JSON object cut short is not. Only complete_json treats it as an error.
@@ -566,7 +417,6 @@ async def complete_json(
             "(free key at https://openrouter.ai/keys)."
         )
 
-    _raise_if_blocked()
     chain = models or settings.model_chain
     primary = chain[0]
     name = schema_name or schema_model.__name__
@@ -614,11 +464,6 @@ async def complete_json(
                 )
         except LLMPolicyError:
             raise  # degrading cannot conjure an eligible endpoint
-        except LLMQuotaError:
-            # A spent allowance says nothing about whether this model can
-            # follow a schema. Walking the remaining rungs would spend two
-            # more round trips to be told the same thing.
-            raise
         except Exception as exc:  # noqa: BLE001
             last_error = exc
             if _looks_unsupported(exc) and mode != LADDER[-1]:

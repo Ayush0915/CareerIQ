@@ -64,35 +64,24 @@ class Settings(BaseSettings):
     #   python scripts/check_models.py --validate --deep
     #   python scripts/check_models.py --audit
     #
-    # Evaluation chain: needs reasoning quality and a long context. Every model
-    # here advertises structured outputs, so the strict rung of the ladder can
-    # hold all the way down the chain instead of degrading at the first
-    # fallback.
-    # Chosen by running the real evaluation schema against every reachable free
-    # model and keeping the ones that returned a valid LLMEvaluation:
+    # Evaluation chain: needs reasoning quality and a long context. The
+    # primary advertises structured outputs, so the strict rung can hold.
+    # Replaced on 22 Dec 2026: nemotron-3-super-120b-a12b:free and
+    # nemotron-3-nano-30b-a3b:free had been withdrawn from the catalogue. The
+    # IDs below were in it on that date and support JSON output, but had not
+    # been called with a real key. Before relying on them, run
     #
-    #   nemotron-3-super-120b   VALID    9.5s   934 tokens
-    #   nemotron-3-nano-30b     VALID   18.1s   633 tokens
-    #   nemotron-3-ultra-550b   VALID   58.2s   877 tokens
-    #   dots-3-note-preview     truncated at 4000 tokens   <- was the primary
-    #   nemotron-nano-9b-v2     truncated at 4000 tokens   <- was fast primary
-    #   openrouter/free         truncated at 4000 tokens
-    #   poolside/laguna-s-2.1   19 schema violations
-    #   z-ai/glm-5.2            429, saturated
-    #
-    # Reproduce with `python scripts/check_models.py --audit`. Bigger is not
-    # better here: the 550B model is six times slower than the 120B for an
-    # equally valid object.
-    primary_model: str = "nvidia/nemotron-3-super-120b-a12b:free"
+    #   python scripts/check_models.py --validate --deep
+    primary_model: str = "nvidia/nemotron-3.5-super-vl:free"
     fallback_models: str = (
-        "nvidia/nemotron-3-nano-30b-a3b:free,nvidia/nemotron-3-ultra-550b-a55b:free"
+        "z-ai/glm-5.3:free,google/gemma-4-31b-it:free"
     )
 
     # Coaching chain: short generative outputs, higher call volume, lower
     # quality bar — throughput matters more than depth here.
-    fast_primary_model: str = "nvidia/nemotron-3-nano-30b-a3b:free"
+    fast_primary_model: str = "nvidia/nemotron-3.5-lightning:free"
     fast_fallback_models: str = (
-        "nvidia/nemotron-3-super-120b-a12b:free,nvidia/nemotron-3.5-lightning:free"
+        "nvidia/nemotron-3.5-super-vl:free"
     )
 
     # How to request JSON: "auto" walks the ladder and remembers what worked.
@@ -158,14 +147,6 @@ class Settings(BaseSettings):
     # a product limit, it is the ceiling on how much text five regex passes
     # can be handed before redaction stops being cheap.
     max_resume_text_length: int = 50_000
-
-    # ── Tracing ───────────────────────────────────────────────────────────
-    # Optional. Absent keys mean core.tracing is a no-op, which is the default
-    # everywhere including CI — an analysis must never depend on an
-    # observability backend being reachable.
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
-    langfuse_host: str = "https://cloud.langfuse.com"
 
     # ── Behaviour ─────────────────────────────────────────────────────────
     warm_up_embeddings: bool = True

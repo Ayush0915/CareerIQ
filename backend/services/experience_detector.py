@@ -1,29 +1,37 @@
 import datetime
 import re
 
+from services.date_ranges import find_date_ranges
 from services.section_parser import parse_sections
 
-# A year range is only work experience if it sits under a work heading. Kept as
-# two explicit patterns so the "8 years of experience" claim and the
-# "2021 - Present" range can be scoped differently — they are written in
-# different places on a resume.
-_YEAR_RANGE = re.compile(r"(20\d{2})\s*[-–to]+\s*(20\d{2}|present|current|now)")
+# A year range is only work experience if it sits under a work heading. Read
+# separately from the "8 years of experience" claim, so the two can be scoped
+# differently — they are written in different places on a resume.
 _EXPLICIT_YEARS = re.compile(r"(\d+)\+?\s*years?\s*(?:of\s*)?(?:experience)?")
 
 
-def _current_year() -> int:
-    """Resolved at call time — never hardcode, or every 'present' role
-    silently undercounts as the calendar moves on."""
-    return datetime.date.today().year
+# "2-4 years" asks for at least two, so the lower number is the requirement.
+_REQUIRED_YEARS = re.compile(r"(\d+)\s*(?:\+|(?:[-–—]|to)\s*\d+\s*\+?)?\s*years?")
+# Sentences where the years describe the employer rather than the candidate.
+_ABOUT_EMPLOYER = re.compile(
+    r"\b(?:in business|founded|established|anniversary|combined|"
+    r"(?:our|the) (?:company|team|firm|founders)|we have been|we've been|years old)\b"
+)
 
 
-def _sum_year_ranges(text: str, current_year: int) -> int:
-    total = 0
-    for start, end in _YEAR_RANGE.findall(text):
-        start_yr = int(start)
-        end_yr = current_year if end in ("present", "current", "now") else int(end)
-        total += max(0, end_yr - start_yr)
-    return total
+def _sum_year_ranges(text: str, today: datetime.date | None = None) -> int:
+    """Total years across every range, rounded to the nearest whole year."""
+    months = sum(r.months for r in find_date_ranges(text, today))
+    return (months + 6) // 12
+
+
+def _required_years(job_description: str) -> int:
+    """The largest number of years the posting asks the *candidate* for."""
+    years = []
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n", job_description.lower()):
+        if not _ABOUT_EMPLOYER.search(sentence):
+            years += [int(n) for n in _REQUIRED_YEARS.findall(sentence) if int(n) < 20]
+    return max(years, default=0)
 
 
 def _experience_scope(resume_text: str) -> tuple[str, bool]:
@@ -47,10 +55,8 @@ def _experience_scope(resume_text: str) -> tuple[str, bool]:
 
 
 def detect_experience(resume_text: str, job_description: str) -> dict:
-    current_year = _current_year()
-
     scope_text, low_confidence = _experience_scope(resume_text)
-    total_years = _sum_year_ranges(scope_text.lower(), current_year)
+    total_years = _sum_year_ranges(scope_text)
 
     # Explicit claims stay whole-document on purpose. "Senior engineer with 8
     # years of experience" is written in a summary or headline, above any
@@ -62,9 +68,7 @@ def detect_experience(resume_text: str, job_description: str) -> dict:
     detected_years = max(total_years, max(explicit_years) if explicit_years else 0)
 
     # Detect required years from JD
-    jd_lower = job_description.lower()
-    jd_required = re.findall(r'(\d+)\+?\s*years?\s*(of\s*)?(experience)?', jd_lower)
-    required_years = max([int(m[0]) for m in jd_required if int(m[0]) < 20], default=0)
+    required_years = _required_years(job_description)
 
     if detected_years < 2:
         level = "junior"

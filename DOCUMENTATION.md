@@ -163,7 +163,7 @@ Create `backend/.env` based on `backend/.env.example`, which documents every
 variable inline:
 ```env
 OPENROUTER_API_KEY=sk-or-v1-your_key_here
-PRIMARY_MODEL=nvidia/nemotron-3-super-120b-a12b:free
+PRIMARY_MODEL=nvidia/nemotron-3.5-super-vl:free
 FALLBACK_MODELS=...
 STRUCTURED_OUTPUT_MODE=auto
 ENVIRONMENT=development

@@ -71,24 +71,39 @@ export function useAnalysis(): AnalysisState {
       setData(null)
       setProgress(0)
 
+      // Whether the server said how it ended. A connection that just closes looks
+      // like success to fetch, and used to drop the user on the home page.
+      let settled = false
+
       const stream = analyzeResumeStream(file, jobDescription, jobDescriptionFile, {
         onProgress: (pct) => setProgress(pct),
         onComplete: (result) => {
+          settled = true
           setProgress(100)
           setData(result)
           saveToHistory(result, jobDescription, jobDescriptionFile)
         },
-        onError: (message) => setError(message),
+        onError: (message) => {
+          settled = true
+          setError(message)
+        },
       })
       streamRef.current = stream
 
       try {
         await stream.done
+        // reset() and a newer run both replace streamRef, so this only fires
+        // when nobody asked for the stream to stop.
+        if (!settled && streamRef.current === stream) {
+          setError('The connection was lost before the analysis finished. Please try again.')
+        }
       } catch (err) {
         setError((err as Error).message || 'Analysis failed. Please try again.')
       } finally {
-        setLoading(false)
-        streamRef.current = null
+        if (streamRef.current === stream || streamRef.current === null) {
+          setLoading(false)
+          streamRef.current = null
+        }
       }
     },
     [],
@@ -96,6 +111,7 @@ export function useAnalysis(): AnalysisState {
 
   const reset = useCallback(() => {
     streamRef.current?.abort()
+    streamRef.current = null
     setData(null)
     setError(null)
     setProgress(0)

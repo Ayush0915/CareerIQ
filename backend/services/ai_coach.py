@@ -7,17 +7,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 from core import llm
 from core.config import settings
 from core.redact import redact_for_prompt
-from core.tracing import trace_agent
 
 from services.fabrication_guard import describe, find_fabrications
+from services.parser import extract_contact_info
 
 logger = logging.getLogger(__name__)
 
-UNAVAILABLE = "Could not generate this right now. Check the API key in backend/.env and try again."
+UNAVAILABLE = "AI coaching is unavailable right now. Please try again in a minute."
 
 # Ceiling on one coaching call. Defined in core.config so the analysis path and
 # the coaching path cannot drift apart; see the comment there for why an
@@ -25,7 +26,7 @@ UNAVAILABLE = "Could not generate this right now. Check the API key in backend/.
 LLM_DEADLINE_S = settings.llm_deadline_s
 
 
-async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> str:
+async def _safe_text(prompt: str, *, max_tokens: int) -> str:
     """Run a text completion, degrading to a readable message on failure.
 
     Never surfaces the raw exception: the previous implementation returned
@@ -33,10 +34,9 @@ async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> st
     internals to the user.
     """
     try:
-        with trace_agent("coach", model=settings.fast_model_chain[0], mode=mode):
-            return await asyncio.wait_for(
-                llm.complete_text(prompt, max_tokens=max_tokens), timeout=LLM_DEADLINE_S
-            )
+        return await asyncio.wait_for(
+            llm.complete_text(prompt, max_tokens=max_tokens), timeout=LLM_DEADLINE_S
+        )
     except asyncio.TimeoutError:
         logger.error("Coaching generation exceeded %.0fs — giving up", LLM_DEADLINE_S)
         return UNAVAILABLE
@@ -47,6 +47,24 @@ async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> st
 
 # ── Bullet rewriting ──────────────────────────────────────────────────────────
 
+# The closing line the prompt asks for. It is commentary about the rewrite, not
+# something the candidate pastes into a resume.
+_KEY_CHANGE_RE = re.compile(r"^\W*key change\W.*$", re.I | re.M)
+
+
+def _check_rewrite(source: str, content: str, skills) -> list:
+    """Fabrications in the bullets, ignoring names in the "Key change" line.
+
+    The prompt demands that line, and the guard then read its first capitalised
+    word ("Stronger", "Replaced") as an invented name, so a faithful rewrite
+    was rejected twice and the user was told the model had invented things.
+    Numbers in it are still checked: a made-up figure is misleading anywhere.
+    """
+    found = find_fabrications(source, _KEY_CHANGE_RE.sub("", content), skills)
+    notes = "\n".join(_KEY_CHANGE_RE.findall(content))
+    return found + [f for f in find_fabrications(source, notes, skills) if f.kind == "number"]
+
+
 async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_description: str) -> str:
     if not weak_phrases:
         return "No weak phrases detected — your bullet points already use strong action language."
@@ -56,7 +74,9 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     # an email address in half and send the surviving fragment upstream.
     # Running it inline held the event loop for the duration — the same defect
     # already fixed in /analyze, in a handler that shares the same process.
-    redacted = await asyncio.to_thread(redact_for_prompt, resume_text)
+    redacted = await asyncio.to_thread(
+        lambda: redact_for_prompt(resume_text, extract_contact_info(resume_text))
+    )
     excerpt = redacted[:900]
 
     prompt = _rewrite_prompt(weak_phrases, excerpt, job_description)
@@ -71,7 +91,7 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     from services.skill_extractor import load_skills
 
     skills = await asyncio.to_thread(load_skills)
-    fabrications = await asyncio.to_thread(find_fabrications, excerpt, content, skills)
+    fabrications = await asyncio.to_thread(_check_rewrite, excerpt, content, skills)
     if not fabrications:
         return content
 
@@ -87,7 +107,7 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     if retry == UNAVAILABLE:
         return UNAVAILABLE
 
-    if not await asyncio.to_thread(find_fabrications, excerpt, retry, skills):
+    if not await asyncio.to_thread(_check_rewrite, excerpt, retry, skills):
         return retry
 
     # Two attempts, both inventing. Returning the better-looking of two

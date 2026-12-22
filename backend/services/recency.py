@@ -25,17 +25,10 @@ Three deliberate limits:
 from __future__ import annotations
 
 import datetime
-import re
 from dataclasses import dataclass
 
+from services.date_ranges import find_date_ranges
 from services.section_parser import parse_sections
-
-# The same shape the experience detector matches, so the two cannot disagree
-# about what a date range is.
-_DATE_RANGE = re.compile(
-    r"(20\d{2})\s*(?:[-–—]|to)\s*(20\d{2}|present|current|now)", re.I
-)
-_OPEN_ENDED = ("present", "current", "now")
 
 #: Years after which a mention has aged as far as it will. Chosen against how
 #: engineering resumes actually read: within about five years a tool is still
@@ -81,22 +74,22 @@ def role_blocks(experience_text: str, current_year: int | None = None) -> list[t
     with the current year, so an undated opening block is not aged.
     """
     current_year = current_year or _current_year()
-    matches = list(_DATE_RANGE.finditer(experience_text or ""))
+    # Shared with the experience detector, so the two cannot disagree about what
+    # a date range is.
+    today = datetime.date.today().replace(year=current_year, day=1)
+    matches = find_date_ranges(experience_text or "", today)
     if not matches:
         return [(experience_text or "", current_year)] if experience_text else []
 
     blocks: list[tuple[str, int]] = []
-    if matches[0].start() > 0:
-        head = experience_text[: matches[0].start()].strip()
+    if matches[0].start > 0:
+        head = experience_text[: matches[0].start].strip()
         if head:
             blocks.append((head, current_year))
 
     for index, match in enumerate(matches):
-        end_raw = match.group(2).lower()
-        end_year = current_year if end_raw in _OPEN_ENDED else int(end_raw)
-        start = match.end()
-        stop = matches[index + 1].start() if index + 1 < len(matches) else len(experience_text)
-        blocks.append((experience_text[start:stop], end_year))
+        stop = matches[index + 1].start if index + 1 < len(matches) else len(experience_text)
+        blocks.append((experience_text[match.end:stop], match.end_year))
 
     return blocks
 

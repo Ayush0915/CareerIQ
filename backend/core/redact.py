@@ -19,7 +19,13 @@ EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 # "processed 4500000 records" is not mistaken for a phone number.
 PHONE_RE = re.compile(
     r"(?:\+\d{1,3}[\s.\-]?)?(?:\(\d{2,4}\)[\s.\-]?)?\d{3,5}[\s.\-]\d{3,5}(?:[\s.\-]\d{2,5})?"
+    # ...and an Indian mobile number written with no separators at all, which
+    # is how most Indian resumes write it: 9876543210, +919876543210.
+    r"|(?<!\d)(?:\+?91|0)?[6-9]\d{9}(?!\d)"
 )
+# "2017-2021" has the shape of a phone number and is a pair of dates. Losing it
+# hides the candidate's work history from the model.
+YEAR_RANGE_RE = re.compile(r"(?:19|20)\d{2}[\s.\-](?:19|20)\d{2}")
 LINKEDIN_RE = re.compile(r"(?:https?://)?(?:www\.)?linkedin\.com/in/[\w\-%]+/?", re.I)
 GITHUB_RE = re.compile(r"(?:https?://)?(?:www\.)?github\.com/[\w\-.]+/?", re.I)
 URL_RE = re.compile(r"https?://[^\s)>\]]+")
@@ -55,7 +61,14 @@ def redact(text: str, names: list[str] | None = None) -> tuple[str, dict[str, in
     out = substitute(LINKEDIN_RE, LINKEDIN_TOKEN, "linkedin", out)
     out = substitute(GITHUB_RE, GITHUB_TOKEN, "github", out)
     out = substitute(URL_RE, URL_TOKEN, "url", out)
-    out = substitute(PHONE_RE, PHONE_TOKEN, "phone", out)
+
+    def phone(match: re.Match) -> str:
+        if YEAR_RANGE_RE.fullmatch(match.group(0)):
+            return match.group(0)
+        counts["phone"] = counts.get("phone", 0) + 1
+        return PHONE_TOKEN
+
+    out = PHONE_RE.sub(phone, out)
 
     for name in names or []:
         cleaned = (name or "").strip()

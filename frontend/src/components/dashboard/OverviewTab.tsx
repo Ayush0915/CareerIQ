@@ -35,6 +35,7 @@ export function ScoreFitTab({ data }: TabProps) {
   const overallC = scoreColor(overall)
 
   const topImprovements = llm?.top_improvements || []
+  const ruleBased = Boolean(data.llm_status?.fallback_used)
   const matchReasoning  = llm?.job_match_reasoning || ""
 
   // Each component of the score can show the lines that produced it. The claim
@@ -118,10 +119,13 @@ export function ScoreFitTab({ data }: TabProps) {
         <Card padding={20} borderLeft="4px solid #5147E5">
           <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
             <Brain size={18} color="#5147E5" />
-            <h3 style={{ fontWeight:700, color:'#1A1D2E', fontSize:'0.95rem', margin:0 }}>AI Fit Reasoning</h3>
+            <h3 style={{ fontWeight:700, color:'#1A1D2E', fontSize:'0.95rem', margin:0 }}>{ruleBased ? 'Fit Reasoning' : 'AI Fit Reasoning'}</h3>
+            {ruleBased && (
+              <Badge variant="warn" style={{ fontSize:'0.62rem', marginLeft:'auto' }}>Rule-based</Badge>
+            )}
             {/* Named by the response, not hardcoded: the badge read "Qwen 3.6 27b"
                 for months after the chain moved to a different model. */}
-            {modelLabel(data.llm_status?.model) && (
+            {!ruleBased && modelLabel(data.llm_status?.model) && (
               <Badge variant="accent" style={{ fontSize:'0.62rem', marginLeft:'auto' }}>
                 {modelLabel(data.llm_status?.model)}
               </Badge>

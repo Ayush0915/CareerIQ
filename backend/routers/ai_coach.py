@@ -4,7 +4,7 @@ from core.config import settings
 from core.limiter import limiter
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
-from services.ai_coach import COACHING_MODES, MODE_LABELS, UNAVAILABLE, generate_one
+from services.ai_coach import COACHING_MODES, MODE_LABELS, generate_with_fallback
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -33,6 +33,9 @@ class CoachingResponse(BaseModel):
     mode: str
     label: str
     content: str
+    #: "ai", or "rules" when the model did not answer and the rule-based
+    #: version was returned instead.
+    source: str = "ai"
 
 
 @router.get("/ai-coach/modes", tags=["AI Coach"])
@@ -52,7 +55,7 @@ async def generate(request: Request, req: CoachingRequest):
         )
 
     try:
-        content = await generate_one(
+        content, source = await generate_with_fallback(
             req.mode,
             weak_phrases=req.weak_phrases,
             missing_skills=req.missing_skills,
@@ -63,9 +66,4 @@ async def generate(request: Request, req: CoachingRequest):
         logger.exception("Coaching generation failed for mode %s", req.mode)
         raise HTTPException(500, detail="Could not generate that right now.") from exc
 
-    # A failure must look like one. Returned as content, it was shown with a green
-    # tick and a Copy button, as though it were the coaching.
-    if content == UNAVAILABLE:
-        raise HTTPException(503, detail=UNAVAILABLE)
-
-    return CoachingResponse(mode=req.mode, label=MODE_LABELS[req.mode], content=content)
+    return CoachingResponse(mode=req.mode, label=MODE_LABELS[req.mode], content=content, source=source)

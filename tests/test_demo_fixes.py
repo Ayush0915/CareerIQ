@@ -112,14 +112,20 @@ class TestCoach:
         self._reply(monkeypatch, bad, bad)
         assert "Could not rewrite" in await ai_coach.rewrite_bullets(["x"], self.RESUME, "")
 
-    def test_a_failure_is_an_error_not_content(self, monkeypatch):
+    def test_a_failure_falls_back_to_rule_based_content(self, monkeypatch):
+        """After its attempts fail, the user gets the rule-based version, labelled."""
         import main
-        from routers import ai_coach as route
 
         async def unavailable(*_a, **_k):
             return ai_coach.UNAVAILABLE
 
-        monkeypatch.setattr(route, "generate_one", unavailable)
-        reply = TestClient(main.app).post("/api/v1/ai-coach/generate", json={"mode": "roadmap"})
-        assert reply.status_code == 503
-        assert ".env" not in reply.json()["detail"]
+        monkeypatch.setattr(ai_coach, "generate_one", unavailable)
+        reply = TestClient(main.app).post(
+            "/api/v1/ai-coach/generate",
+            json={"mode": "roadmap", "missing_skills": ["kubernetes"]},
+        )
+        assert reply.status_code == 200
+        body = reply.json()
+        assert body["source"] == "rules"
+        assert "Kubernetes" in body["content"]
+        assert ai_coach.UNAVAILABLE not in body["content"]

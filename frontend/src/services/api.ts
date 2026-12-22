@@ -219,7 +219,9 @@ export async function generateCoaching(
   return requestJson<CoachingResponse>(`${BASE_URL}/ai-coach/generate`, {
     method: 'POST',
     body: { mode, ...payload },
-    timeoutMs: 60000,
+    // Two AI attempts (and, for bullets, a fabrication re-check) before the
+    // server falls back to its rule-based answer.
+    timeoutMs: 120000,
     signal,
   })
 }

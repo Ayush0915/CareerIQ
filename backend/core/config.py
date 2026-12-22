@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     # wait. Keep it below the tightest browser timeout (45s, course
     # recommendations); a healthy free-tier call returns in roughly 9s.
     llm_deadline_s: float = 30.0
+    # Every LLM feature is tried this many times before it falls back to its
+    # rule-based answer, each attempt under its own deadline and the second
+    # one starting from a different model. Two 25s attempts keep the worst
+    # case under a minute; one 30s attempt failed outright on a slow provider.
+    llm_attempts: int = 2
+    llm_attempt_deadline_s: float = 25.0
     llm_cache_ttl_s: int = 600
     llm_cache_max_entries: int = 200
 

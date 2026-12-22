@@ -202,6 +202,8 @@ export interface LLMStatus {
   retry_at?: string | null
   retry_after_s?: number | null
   message?: string
+  /** True when the AI sections hold rule-based insights because the model did not answer. */
+  fallback_used?: boolean
   /** The model the evaluation was asked of, so the UI need not hardcode one. */
   model?: string | null
 }
@@ -277,6 +279,8 @@ export interface CoachingResponse {
   mode: CoachingMode
   label: string
   content: string
+  /** 'rules' when the model did not answer and the rule-based version was returned. */
+  source?: 'ai' | 'rules'
 }
 
 

@@ -259,6 +259,9 @@ class LLMStatus(BaseModel):
     #: reports one. Only ever set for ``quota_exhausted``.
     retry_at:      str | None = None
     retry_after_s: int | None = None
+    #: True when the AI sections were filled by the rule-based fallback
+    #: (services/rule_insights.py) because the model did not answer.
+    fallback_used: bool = False
     #: One sentence, already phrased for a reader.
     message:       str = ""
     #: The model the evaluation was asked of. Sent so the UI can name it

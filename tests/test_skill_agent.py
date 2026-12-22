@@ -127,7 +127,7 @@ class TestTheCallItself:
 
         monkeypatch.setattr(skill_agent.llm, "is_configured", lambda: True)
         monkeypatch.setattr(skill_agent.llm, "complete_json", _hang)
-        monkeypatch.setattr(skill_agent.settings, "llm_deadline_s", 0.2)
+        monkeypatch.setattr(skill_agent.settings, "llm_attempt_deadline_s", 0.2)
 
         result = await extract_with_agent(RESUME)
         assert result.failed is True

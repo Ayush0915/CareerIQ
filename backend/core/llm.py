@@ -35,6 +35,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar
 
 from openai import APIError, APITimeoutError, AsyncOpenAI, RateLimitError
@@ -690,3 +691,56 @@ async def _repair(
     except Exception:  # noqa: BLE001
         return None
     return _validate(raw, schema_model)
+
+
+# ── Attempts ──────────────────────────────────────────────────────────────────
+
+T = TypeVar("T")
+
+
+def chain_for_attempt(chain: list[str], attempt: int) -> list[str]:
+    """The model order for one attempt: the next attempt leads with the next model.
+
+    A free model that timed out once is likely to time out again, so retrying
+    the same chain mostly repeats the wait.
+    """
+    if not chain:
+        return chain
+    shift = attempt % len(chain)
+    return chain[shift:] + chain[:shift]
+
+
+async def with_attempts(
+    call: Callable[[list[str]], Awaitable[T]],
+    chain: list[str],
+    *,
+    label: str,
+) -> T:
+    """Run ``call(models)`` up to ``settings.llm_attempts`` times.
+
+    Each attempt has its own deadline. A spent allowance or an account policy
+    block is not retried: a second attempt cannot change either, and would only
+    make the user wait for the fallback. Raises the last error when every
+    attempt fails; callers turn that into their rule-based answer.
+    """
+    attempts = max(1, settings.llm_attempts)
+    last: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            return await asyncio.wait_for(
+                call(chain_for_attempt(chain, attempt)),
+                timeout=settings.llm_attempt_deadline_s,
+            )
+        except (LLMQuotaError, LLMPolicyError):
+            raise
+        except asyncio.TimeoutError as exc:
+            last = exc
+            logger.warning(
+                "%s attempt %d/%d exceeded %.0fs",
+                label, attempt + 1, attempts, settings.llm_attempt_deadline_s,
+            )
+        except LLMError as exc:
+            last = exc
+            logger.warning("%s attempt %d/%d failed: %s", label, attempt + 1, attempts, exc)
+    assert last is not None
+    raise last

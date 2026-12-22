@@ -31,6 +31,7 @@ def slow_provider(monkeypatch):
     monkeypatch.setattr(ai_coach.llm, "complete_text", _hang)
     # Keep the test fast — the real 30s ceiling is asserted separately.
     monkeypatch.setattr(ai_coach, "LLM_DEADLINE_S", 0.2)
+    monkeypatch.setattr(settings, "llm_attempt_deadline_s", 0.2)
 
 
 class TestTheDeadlineIsEnforced:
@@ -56,7 +57,7 @@ class TestTheAnalysisPathIsBoundedToo:
 
         monkeypatch.setattr(llm_evaluator.llm, "is_configured", lambda: True)
         monkeypatch.setattr(llm_evaluator.llm, "complete_json", _hang)
-        monkeypatch.setattr(settings, "llm_deadline_s", 0.2)
+        monkeypatch.setattr(settings, "llm_attempt_deadline_s", 0.2)
 
         started = time.perf_counter()
         result = await llm_evaluator.llm_master_evaluate("Python engineer", "Backend role", {})
@@ -66,8 +67,12 @@ class TestTheAnalysisPathIsBoundedToo:
 
 class TestTheCeilingFitsTheClient:
     def test_deadline_is_inside_the_browser_timeout(self):
-        """The client allows 45s for this call; the server must answer first."""
+        """Every attempt together must still finish well inside a minute."""
         assert LLM_DEADLINE_S < 45, "a deadline above the client timeout cannot help"
+        assert settings.llm_attempts * settings.llm_attempt_deadline_s <= 60
+
+    def test_everything_is_tried_at_least_twice(self):
+        assert settings.llm_attempts >= 2
 
     def test_deadline_allows_a_healthy_call(self):
         """A well-behaved free-tier response lands in roughly 9s."""

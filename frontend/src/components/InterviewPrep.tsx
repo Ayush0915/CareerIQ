@@ -97,7 +97,7 @@ function InsightCard({ icon: Icon, label, value, color, bg, border }: {
   )
 }
 
-export default function InterviewPrep({ llm }: { llm?: LLMEvaluation | null }) {
+export default function InterviewPrep({ llm, ruleBased = false }: { llm?: LLMEvaluation | null; ruleBased?: boolean }) {
   if (!llm) return (
     <div className="ev-card" style={{ padding:40, textAlign:'center' }}>
       <MessageSquare size={32} color="#E8EAF0" style={{ margin:'0 auto 12px', display:'block' }} />
@@ -122,7 +122,9 @@ export default function InterviewPrep({ llm }: { llm?: LLMEvaluation | null }) {
           </div>
           <div>
             <h3 style={{ fontWeight:700, fontSize:'0.95rem', color:'#1A1D2E', margin:'0 0 2px' }}>Interview Prep</h3>
-            <p style={{ fontSize:'0.72rem', color:'#9CA3AF', margin:0 }}>AI-generated questions tailored to this job + your resume</p>
+            <p style={{ fontSize:'0.72rem', color:'#9CA3AF', margin:0 }}>{ruleBased
+              ? 'Rule-based: built from this job’s requirements and your resume (AI did not answer)'
+              : 'AI-generated questions tailored to this job + your resume'}</p>
           </div>
         </div>
 
@@ -130,7 +132,7 @@ export default function InterviewPrep({ llm }: { llm?: LLMEvaluation | null }) {
         {verdict && verdict !== 'unknown' && (
           <div style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr)', gap:10 }}>
             <InsightCard
-              icon={Zap} label="AI Fit Verdict" value={verdict}
+              icon={Zap} label={ruleBased ? "Fit Verdict" : "AI Fit Verdict"} value={verdict}
               color="#5147E5" bg="#EEF0FE" border="#D8DCFC"
             />
           </div>

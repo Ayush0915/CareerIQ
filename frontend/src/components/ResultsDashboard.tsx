@@ -46,7 +46,7 @@ function TabFallback() {
 }
 
 /* ── Collapsible Interview Section inside AI Coach ── */
-function CollapsibleInterviewSection({ llm }: { llm?: LLMEvaluation | null }) {
+function CollapsibleInterviewSection({ llm, ruleBased = false }: { llm?: LLMEvaluation | null; ruleBased?: boolean }) {
   const [open, setOpen] = useState(true)
   return (
     <div className="ev-card" style={{ overflow:'hidden', padding:0 }}>
@@ -74,7 +74,7 @@ function CollapsibleInterviewSection({ llm }: { llm?: LLMEvaluation | null }) {
 
       {open && (
         <div style={{ padding:'0 20px 20px' }} className="animate-fade-in">
-          <InterviewPrep llm={llm} />
+          <InterviewPrep llm={llm} ruleBased={ruleBased} />
         </div>
       )}
     </div>
@@ -86,7 +86,7 @@ function AICoachTab({ data }: { data: AnalysisResponse }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }} className="animate-fade-up">
       <AICoach analysisData={data} />
-      <CollapsibleInterviewSection llm={data.llm_evaluation} />
+      <CollapsibleInterviewSection llm={data.llm_evaluation} ruleBased={Boolean(data.llm_status?.fallback_used)} />
     </div>
   )
 }

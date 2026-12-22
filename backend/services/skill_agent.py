@@ -192,28 +192,28 @@ async def extract_with_agent(
         return cached
 
     with trace_agent("skill_extractor", model=settings.model_chain[0]) as span:
+        prompt = build_prompt(resume_text, contact_info)
         try:
-            extraction = await asyncio.wait_for(
-                llm.complete_json(
-                    build_prompt(resume_text, contact_info),
+            extraction = await llm.with_attempts(
+                lambda models: llm.complete_json(
+                    prompt,
                     SkillExtraction,
                     max_tokens=1500,
                     temperature=0.0,
+                    models=models,
                     schema_name="skill_extraction",
                 ),
-                timeout=settings.llm_deadline_s,
+                settings.model_chain,
+                label="Skill agent",
             )
-        except asyncio.TimeoutError:
-            logger.error("Skill agent exceeded %.0fs", settings.llm_deadline_s)
-            return AgentResult(called=True, failed=True)
         except llm.LLMQuotaError as exc:
             # Not this agent's failure and not worth a stack trace: the
             # allowance is spent, core.llm has recorded when it returns, and
             # /analyze tells the user rather than showing an empty section.
             logger.warning("Skill agent skipped — %s", exc)
             return AgentResult(called=True, failed=True)
-        except llm.LLMError as exc:
-            logger.error("Skill agent failed: %s", exc)
+        except (asyncio.TimeoutError, llm.LLMError) as exc:
+            logger.error("Skill agent failed after %d attempts: %s", settings.llm_attempts, exc or "timeout")
             return AgentResult(called=True, failed=True)
 
         result = check(extraction, resume_text)

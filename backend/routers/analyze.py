@@ -37,6 +37,7 @@ from services.recommender import (
     get_matching_skills,
     get_missing_skills,
 )
+from services.rule_insights import build_rule_based_evaluation
 from services.scoring import compute_fit
 from services.section_parser import parse_sections, score_sections
 from services.signal_noise_analyzer import analyze_signal_to_noise
@@ -51,6 +52,12 @@ router = APIRouter()
 
 MAX_FILE_SIZE  = settings.max_file_size_bytes
 MAX_JD_LENGTH  = settings.max_jd_length
+
+
+_FALLBACK_NOTE = (
+    "The insights below are rule-based — built from your skill gaps, scores and "
+    "resume wording — so nothing is left empty."
+)
 
 
 def _llm_status(sections_present: bool) -> LLMStatus:
@@ -72,16 +79,17 @@ def _llm_status(sections_present: bool) -> LLMStatus:
             retry_after_s=max(0, int(reset_at - time.time())),
             message=(
                 f"AI analysis is unavailable until {when:%H:%M} UTC — today’s "
-                f"free-model allowance is spent. Everything else below is "
-                f"unaffected."
+                f"free-model allowance is spent. {_FALLBACK_NOTE}"
             ),
+            fallback_used=True,
         )
 
     if state["reason"] == "not_configured":
         return LLMStatus(
             available=False,
             reason="not_configured",
-            message="AI analysis is off — no model API key is configured.",
+            message=f"AI analysis is off — no model API key is configured. {_FALLBACK_NOTE}",
+            fallback_used=True,
         )
 
     if not sections_present:
@@ -89,9 +97,10 @@ def _llm_status(sections_present: bool) -> LLMStatus:
             available=False,
             reason="failed",
             message=(
-                "The free AI model was too slow or busy this time. Everything "
-                "else below is unaffected; run the analysis again to retry."
+                f"The AI model did not answer after {settings.llm_attempts} attempts. "
+                f"{_FALLBACK_NOTE} Run the analysis again to retry the AI."
             ),
+            fallback_used=True,
         )
 
     return LLMStatus(available=True, model=settings.model_chain[0])
@@ -383,6 +392,21 @@ async def analyze_resume(
             elapsed = round(time.perf_counter() - t0, 2)
             logger.info(f"Analysis complete in {elapsed}s | skills={len(resume_skills)} | score={sim['final_score']}")
 
+            # The AI sections are never left empty: when the model did not
+            # answer, the same shape is filled from the deterministic analysis.
+            rule_based = None
+            if llm_result is None:
+                rule_based = build_rule_based_evaluation(
+                    matching=matching,
+                    missing=missing,
+                    priorities=priorities,
+                    signal=signal,
+                    section_scores=section_scores_result,
+                    experience=experience_info.model_dump() if experience_info else None,
+                    fit_overall=fit.overall,
+                    ats_top_issues=(ats_sim or {}).get("top_issues"),
+                )
+
             response_data = AnalysisResponse(
                 semantic_match_score  = sim["final_score"],
                 ats_keyword_score     = keyword_score,
@@ -399,7 +423,7 @@ async def analyze_resume(
                 jd_skill_priorities   = priorities,
                 signal_noise          = signal,
                 total_skills_detected = len(resume_skills),
-                llm_evaluation        = llm_result.public() if llm_result else None,
+                llm_evaluation        = llm_result.public() if llm_result else rule_based,
                 experience_info       = experience_info,
                 section_scores        = section_scores_result,
                 ats_simulation        = ats_sim,

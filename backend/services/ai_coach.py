@@ -24,7 +24,7 @@ UNAVAILABLE = "AI coaching is unavailable right now. Please try again in a minut
 # Ceiling on one coaching call. Defined in core.config so the analysis path and
 # the coaching path cannot drift apart; see the comment there for why an
 # unbounded LLM call is the defect this closes.
-LLM_DEADLINE_S = settings.llm_deadline_s
+LLM_DEADLINE_S = settings.llm_attempt_deadline_s
 
 
 async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> str:
@@ -36,14 +36,13 @@ async def _safe_text(prompt: str, *, max_tokens: int, mode: str = "coach") -> st
     """
     try:
         with trace_agent("coach", model=settings.fast_model_chain[0], mode=mode):
-            return await asyncio.wait_for(
-                llm.complete_text(prompt, max_tokens=max_tokens), timeout=LLM_DEADLINE_S
+            return await llm.with_attempts(
+                lambda models: llm.complete_text(prompt, max_tokens=max_tokens, models=models),
+                settings.fast_model_chain,
+                label=f"Coaching ({mode})",
             )
-    except asyncio.TimeoutError:
-        logger.error("Coaching generation exceeded %.0fs — giving up", LLM_DEADLINE_S)
-        return UNAVAILABLE
-    except llm.LLMError as exc:
-        logger.error("Coaching generation failed: %s", exc)
+    except (asyncio.TimeoutError, llm.LLMError) as exc:
+        logger.error("Coaching generation failed after %d attempts: %s", settings.llm_attempts, exc or "timeout")
         return UNAVAILABLE
 
 
@@ -241,3 +240,33 @@ async def generate_one(
         return await generate_skill_roadmap(missing, job_description)
 
     raise ValueError(f"Unknown coaching mode {mode!r}; expected one of {COACHING_MODES}")
+
+
+async def generate_with_fallback(
+    mode: str,
+    *,
+    weak_phrases: list[str] | None = None,
+    missing_skills: list[str] | None = None,
+    job_description: str = "",
+    resume_text: str = "",
+) -> tuple[str, str]:
+    """One coaching artefact and where it came from: ``"ai"`` or ``"rules"``.
+
+    The AI is tried first (with its retries). If it still does not answer, the
+    user gets the rule-based version built from their own resume and gaps
+    instead of an error.
+    """
+    from services.rule_insights import rule_based_bullets, rule_based_roadmap
+
+    content = await generate_one(
+        mode,
+        weak_phrases=weak_phrases,
+        missing_skills=missing_skills,
+        job_description=job_description,
+        resume_text=resume_text,
+    )
+    if content != UNAVAILABLE:
+        return content, "ai"
+    if mode == "bullets":
+        return rule_based_bullets(weak_phrases or [], resume_text), "rules"
+    return rule_based_roadmap(missing_skills or []), "rules"

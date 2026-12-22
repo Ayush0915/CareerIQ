@@ -44,7 +44,7 @@ export default function LLMStatusNotice({ status }: Props) {
         <Icon size={18} color="#D97706" style={{ flexShrink: 0, marginTop: 1 }} />
         <div>
           <p style={{ fontWeight: 700, color: '#1A1D2E', fontSize: '0.875rem', margin: 0 }}>
-            AI analysis unavailable
+            {status.fallback_used ? 'Showing rule-based insights' : 'AI analysis unavailable'}
           </p>
           <p style={{ fontSize: '0.82rem', color: '#4B5563', lineHeight: 1.6, margin: '4px 0 0' }}>
             {message}

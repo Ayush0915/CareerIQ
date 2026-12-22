@@ -139,9 +139,9 @@ def test_ai_coach_rate_limit_429_on_6th_request():
     }
 
     async def _stub_generate(*args, **kwargs):
-        return "• Led Python microservices serving 2M requests daily"
+        return "• Led Python microservices serving 2M requests daily", "ai"
 
-    with patch("routers.ai_coach.generate_one", new=_stub_generate):
+    with patch("routers.ai_coach.generate_with_fallback", new=_stub_generate):
         def _post():
             return client.post(
                 "/api/v1/ai-coach/generate",

@@ -92,6 +92,11 @@ export default function ScoreSidebar({
     sectionRow('Summary',    'summary',    60),
   ]
 
+  // Both rows used to be written in as passes, whatever the resume contained.
+  const checks       = data.ats_simulation?.checks ?? {}
+  const formatIssues = checks.format_parseability?.issues
+  const missing      = checks.contact_info?.missing
+
   return (
     <aside className="score-sidebar">
       {/* Score number */}
@@ -109,7 +114,7 @@ export default function ScoreSidebar({
 
       {/* Accordion sections */}
       <AccordionSection label="Content" pct={contentPct} defaultOpen items={[
-        { label:'ATS Parse Rate',    status:'ok',   note:'No issues' },
+        { label:'ATS Format',        status: formatIssues?.length === 0 ? 'ok' : 'warn', note: !formatIssues ? 'N/A' : formatIssues.length === 0 ? 'No issues' : `${formatIssues.length} found` },
         { label:'Quantified Impact', status: signal_noise?.quantified_sentences > 2 ? 'ok' : 'warn', note:`${signal_noise?.quantified_sentences ?? 0} found` },
         { label:'Weak Phrases',      status: (signal_noise?.weak_phrases_found?.length ?? 0) === 0 ? 'ok' : 'issue', note: (signal_noise?.weak_phrases_found?.length ?? 0) === 0 ? 'None found' : `${signal_noise.weak_phrases_found.length} found` },
         { label:'Strong Verbs',      status: (signal_noise?.strong_verbs_found?.length ?? 0) > 3 ? 'ok' : 'warn', note:`${signal_noise?.strong_verbs_found?.length ?? 0} found` },
@@ -123,7 +128,7 @@ export default function ScoreSidebar({
       <AccordionSection label="ATS Essentials" pct={atsPct} items={[
         { label:'Keyword Coverage', status: ats_keyword_score >= 70 ? 'ok' : ats_keyword_score >= 40 ? 'warn' : 'issue', note:`${Math.round(ats_keyword_score)}%` },
         { label:'Semantic Match',   status: semantic_match_score >= 70 ? 'ok' : 'warn', note:`${Math.round(semantic_match_score)}%` },
-        { label:'Contact Info',     status:'ok', note:'Detected' },
+        { label:'Contact Info',     status: missing?.length === 0 ? 'ok' : 'warn', note: !missing ? 'N/A' : missing.length === 0 ? 'Detected' : `${missing.length} missing` },
         { label:'ATS Compatibility',status: (data.ats_simulation?.overall_ats_score ?? 0) >= 70 ? 'ok' : 'warn', note: data.ats_simulation ? `${Math.round(data.ats_simulation.overall_ats_score)}%` : 'N/A' },
       ]} />
       <div className="ev-divider" />

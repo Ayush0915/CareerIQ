@@ -217,10 +217,10 @@ export default function ATSBreakdown({ atsData }: { atsData?: ATSSimulation | nu
         )}
       </Card>
 
-      {/* 8 Check rows */}
+      {/* Check rows */}
       <Card padding={0} style={{ overflow:'hidden' }}>
         <div style={{ padding:'14px 18px', borderBottom:'1px solid #F0F1F5', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-          <span style={{ fontWeight:700, fontSize:'0.875rem', color:'#1A1D2E' }}>8-Point ATS Checklist</span>
+          <span style={{ fontWeight:700, fontSize:'0.875rem', color:'#1A1D2E' }}>7-Point ATS Checklist</span>
           <span style={{ fontSize:'0.68rem', color:'#9CA3AF' }}>Click any row to expand</span>
         </div>
         {Object.entries(checks).map(([key, data]) => (

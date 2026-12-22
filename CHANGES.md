@@ -1,6 +1,8 @@
 # Demo fixes, 22 December 2026
 
-Based on GitHub `main` at commit `072cad7`. Setup is unchanged; follow the README.
+Written against commit `072cad7`, then re-applied on top of `2493481` (TypeScript
+frontend, LLM quota handling, `llm_status`) with a 3-way merge, so neither set of
+changes is lost. Setup is unchanged; follow the README.
 
 | Fix | Files | Why |
 |---|---|---|
@@ -11,17 +13,21 @@ Based on GitHub `main` at commit `072cad7`. Setup is unchanged; follow the READM
 | Bullet rewriter accepts faithful rewrites | `backend/services/ai_coach.py` | Its check rejected a line its own prompt asks for |
 | 10-digit phones are hidden from the AI provider; year ranges are not | `backend/core/redact.py` | Privacy |
 | Name and phone are hidden in the bullet rewriter too | `backend/services/ai_coach.py` | The name was being sent |
-| AI failures show a clear message | `backend/routers/ai_coach.py`, `OverviewTab.jsx`, `AICoach.jsx`, `InterviewPrep.jsx` | Users were told to check `backend/.env` |
+| AI failures show a clear message | `backend/routers/ai_coach.py`, `AICoach.tsx`, `InterviewPrep.tsx` | Users were told to check `backend/.env` |
 | A dropped connection shows an error | `frontend/src/hooks/useAnalysis.ts` | It silently returned to the home page |
-| Loading screen has no invented scores; gauge drawn correctly | `LoadingScreen.jsx`, `ScoreRing.jsx` | 88%, 100%, 74% and 60% were hard-coded |
-| Labels match the app: 7 ATS checks, 2 coaching tools, no "Qwen" | `App.jsx`, `OverviewTab.jsx`, `SkillsTab.jsx`, `ATSBreakdown.jsx` | They were wrong |
-| Sidebar shows real ATS format and contact results | `ScoreSidebar.jsx` | Both always said Pass |
+| Loading screen has no invented scores; gauge drawn correctly | `LoadingScreen.tsx`, `ScoreRing.tsx` | 88%, 100%, 74% and 60% were hard-coded |
+| Labels match the app: 7 ATS checks, 2 coaching tools, no "Qwen" | `App.tsx`, `OverviewTab.tsx`, `SkillsTab.tsx`, `ATSBreakdown.tsx` | They were wrong |
+| Sidebar shows real ATS format and contact results | `ScoreSidebar.tsx` | Both always said Pass |
 
-New tests: `tests/test_demo_fixes.py`, `frontend/src/hooks/useAnalysis.test.jsx`.
+New tests: `tests/test_demo_fixes.py`, `frontend/src/hooks/useAnalysis.test.tsx`.
 
 ## Checked
 
-- 581 backend tests and 40 frontend tests pass; lint, type check and build pass.
+- 620 backend tests and 49 frontend tests pass; lint, type check and build pass.
+- Frontend tests also pass on Node 25+, whose built-in `localStorage` global used
+  to shadow jsdom's (`src/test/setup.ts`).
+- The AI-unavailable notice on the Overview tab is the `LLMStatusNotice` from
+  `2493481`, which names the reason (no key, allowance spent, provider failed).
 - `python evals/gate.py`: all six metrics equal the committed baseline.
 
 | Same resume, different wording | Before | After |

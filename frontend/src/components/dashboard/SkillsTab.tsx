@@ -236,13 +236,13 @@ export function GapsATSTab({ data }: TabProps) {
         <KeywordDiff data={data} />
       </div>
 
-      {/* Section 3: 8-Point ATS Simulation */}
+      {/* Section 3: 7-Point ATS Simulation */}
       <div>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
           <div style={{ width:28, height:28, background:'#F0FDF4', borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center' }}>
             <ShieldCheck size={14} color="#16A34A" />
           </div>
-          <h3 style={{ fontWeight:700, fontSize:'1rem', color:'#1A1D2E', margin:0 }}>8-Point ATS Simulation & Evidence Snippets</h3>
+          <h3 style={{ fontWeight:700, fontSize:'1rem', color:'#1A1D2E', margin:0 }}>7-Point ATS Simulation & Evidence Snippets</h3>
         </div>
 
         <ATSBreakdown atsData={ats_simulation} />

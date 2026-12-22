@@ -58,7 +58,7 @@ export default function AICoach({ analysisData }: { analysisData: AnalysisRespon
       const result = await generateCoaching(mode as CoachingMode, payload)
       setResults((prev) => ({ ...prev, [mode]: result.content }))
     } catch {
-      setError('Could not generate that right now. Check the API key in backend/.env and try again.')
+      setError('AI coaching is unavailable right now. Please try again in a minute.')
     } finally {
       setPending(null)
     }

@@ -148,6 +148,14 @@ class Settings(BaseSettings):
     # can be handed before redaction stops being cheap.
     max_resume_text_length: int = 50_000
 
+    # ── Tracing ───────────────────────────────────────────────────────────
+    # Optional. Absent keys mean core.tracing is a no-op, which is the default
+    # everywhere including CI — an analysis must never depend on an
+    # observability backend being reachable.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_host: str = "https://cloud.langfuse.com"
+
     # ── Behaviour ─────────────────────────────────────────────────────────
     warm_up_embeddings: bool = True
 

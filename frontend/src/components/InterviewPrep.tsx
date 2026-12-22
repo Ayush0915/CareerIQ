@@ -86,7 +86,7 @@ export default function InterviewPrep({ llm }: { llm?: LLMEvaluation | null }) {
   if (!llm) return (
     <div className="ev-card" style={{ padding:40, textAlign:'center' }}>
       <MessageSquare size={32} color="#E8EAF0" style={{ margin:'0 auto 12px', display:'block' }} />
-      <p style={{ color:'#9CA3AF', fontSize:'0.875rem' }}>AI analysis required to generate interview questions.</p>
+      <p style={{ color:'#9CA3AF', fontSize:'0.875rem' }}>AI feedback is unavailable right now, so there are no interview questions. Try analyzing again.</p>
     </div>
   )
 

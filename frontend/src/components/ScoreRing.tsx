@@ -33,7 +33,7 @@ export default function ScoreRing({
 }
 
 /* Semi-circle gauge — used in loading screen */
-export function SemiCircleGauge({ score, size = 200, animate = true }: { score: number; size?: number; animate?: boolean }) {
+export function SemiCircleGauge({ score, size = 200, animate = true, unit = '/ 100', color }: { score: number; size?: number; animate?: boolean; unit?: string; color?: string }) {
   const [val, setVal] = useState(0)
   useEffect(() => {
     if (animate) { const t = setTimeout(() => setVal(score), 80); return () => clearTimeout(t) }
@@ -43,19 +43,11 @@ export function SemiCircleGauge({ score, size = 200, animate = true }: { score: 
   const W = size, H = size * 0.6
   const cx = W / 2, cy = H - 10
   const r  = (W - 40) / 2
-  // arc from 180° to 0° (left to right)
-  const toRad = (deg: number) => (deg * Math.PI) / 180
-  const arcPath = (startDeg: number, endDeg: number) => {
-    const s = toRad(startDeg), e = toRad(endDeg)
-    const x1 = cx + r * Math.cos(s), y1 = cy + r * Math.sin(s)
-    const x2 = cx + r * Math.cos(e), y2 = cy + r * Math.sin(e)
-    return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`
-  }
+  // Half circle, left to right over the top. The angles used to be converted
+  // to radians twice, which collapsed the arc to a dot at each end.
+  const trackPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`
 
-  // track: 180→0, fill: 180→(180 - val*1.8)
-  const trackPath = arcPath(Math.PI, 0)
-
-  const scoreColor = val >= 70 ? '#22C55E' : val >= 50 ? '#F59E0B' : '#EF4444'
+  const scoreColor = color || (val >= 70 ? '#22C55E' : val >= 50 ? '#F59E0B' : '#EF4444')
   const circumference = Math.PI * r
   const fillLen = (val / 100) * circumference
 
@@ -75,7 +67,7 @@ export function SemiCircleGauge({ score, size = 200, animate = true }: { score: 
         <path d={trackPath} fill="none" stroke="url(#gaugeGrad)" strokeWidth="12" strokeLinecap="round"
           strokeDasharray={`${circumference}`}
           strokeDashoffset={circumference - fillLen}
-          style={{ transition: animate ? 'stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)' : 'none', transformOrigin:'center', transform:'scaleX(-1)' }}
+          style={{ transition: animate ? 'stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)' : 'none' }}
         />
       )}
       {/* Center score */}
@@ -83,7 +75,7 @@ export function SemiCircleGauge({ score, size = 200, animate = true }: { score: 
         {Math.round(val)}
       </text>
       <text x={cx} y={cy + 22} textAnchor="middle" fill="#9CA3AF" fontSize="11" fontFamily="Inter">
-        / 100
+        {unit}
       </text>
     </svg>
   )

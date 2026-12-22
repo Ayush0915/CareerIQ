@@ -162,7 +162,7 @@ function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
             <div className="flex gap-4.5 mt-5 flex-wrap">
               {[
                 { icon:CheckCircle2, text:'No sign-up required' },
-                { icon:Shield,       text:'Data never stored'   },
+                { icon:Shield,       text:'Not stored on our servers' },
                 { icon:Zap,          text:'Results in ~10s'     },
               ].map((t,i) => (
                 <span key={i} className="flex items-center gap-1.25 text-[0.72rem] text-subtle font-medium">
@@ -192,10 +192,10 @@ function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
         {/* ── STATS STRIP ── */}
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-8 mt-8 pt-6 border-t border-border">
           {[
-            { value:'8',              label:'ATS Checks Per Report', icon:BarChart3,   color:'#5147E5' },
-            { value:'5',              label:'AI Coaching Tools',    icon:Brain,       color:'#22C55E' },
+            { value:'7',              label:'ATS Checks Per Report', icon:BarChart3,   color:'#5147E5' },
+            { value:'2',              label:'AI Coaching Tools',    icon:Brain,       color:'#22C55E' },
             { value:'<10s',           label:'Analysis Time',        icon:Zap,         color:'#F59E0B' },
-            { value:'Qwen 3.6 27b',  label:'Powered By',           icon:ShieldCheck, color:'#3B82F6' },
+            { value:'OpenRouter',    label:'AI Powered By',          icon:ShieldCheck, color:'#3B82F6' },
           ].map((s,i) => (
             <div key={i} className="text-center">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2.5" style={{ background: s.color + '14', border: `1px solid ${s.color}28` }}>

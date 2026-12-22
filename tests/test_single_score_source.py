@@ -47,7 +47,7 @@ def test_guessed_fields_are_gone_everywhere(field):
     types = (REPO / "frontend/src/types/api.ts").read_text(encoding="utf-8")
     assert f"{field}: " not in types
 
-    prep = (REPO / "frontend/src/components/InterviewPrep.jsx").read_text(encoding="utf-8")
+    prep = (REPO / "frontend/src/components/InterviewPrep.tsx").read_text(encoding="utf-8")
     assert f"llm.{field}" not in prep
 
 
@@ -76,6 +76,6 @@ def test_section_scores_have_one_source():
 
 
 def test_the_ui_does_not_read_the_removed_fields():
-    sidebar = (REPO / "frontend/src/components/dashboard/ScoreSidebar.jsx").read_text(encoding="utf-8")
+    sidebar = (REPO / "frontend/src/components/dashboard/ScoreSidebar.tsx").read_text(encoding="utf-8")
     for field in DUPLICATED:
         assert f"llm.{field}" not in sidebar and f"llm?.{field}" not in sidebar

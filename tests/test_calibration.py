@@ -141,7 +141,7 @@ class TestLookup:
 class TestTheUiDoesNotOverstateIt:
     def test_a_non_informative_band_is_labelled_as_such(self):
         sidebar = (
-            REPO / "frontend/src/components/dashboard/ScoreSidebar.jsx"
+            REPO / "frontend/src/components/dashboard/ScoreSidebar.tsx"
         ).read_text(encoding="utf-8")
         assert "not" in sidebar and "distinguishable" in sidebar
         assert "not a prediction" in sidebar

@@ -72,8 +72,31 @@ PASSIVE_VOICE_PATTERNS = [
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+_BULLET = re.compile(r"^\s*[-–—•●▪◦*·>]+\s*")
+
+
 def _split_sentences(text: str):
-    sentences = re.split(r"(?<=[.\!?])\s+", text)
+    """One unit per bullet or sentence.
+
+    Resume bullets rarely end in a full stop, and the lines used to be joined
+    with spaces before splitting on punctuation alone, so a whole experience
+    section counted as one sentence: "quantified lines" could never pass 1 and
+    the clarity ratios were computed over a denominator of one. Each line is
+    now its own unit, except that a line starting in lower case continues the
+    one above it, which is how a PDF wraps a long bullet.
+    """
+    units: list[str] = []
+    for raw in text.split("\n"):
+        line = raw.strip()
+        if not line:
+            continue
+        starts_bullet = bool(_BULLET.match(line))
+        line = _BULLET.sub("", line)
+        if units and not starts_bullet and line[:1].islower():
+            units[-1] = f"{units[-1]} {line}"
+        else:
+            units.append(line)
+    sentences = [s for u in units for s in re.split(r"(?<=[.\!?])\s+", u)]
     return [s.strip() for s in sentences if len(s.strip()) > 12]
 
 
@@ -93,7 +116,7 @@ def _extract_experience_sections(text: str) -> str:
         if capture:
             collected.append(line)
 
-    result = " ".join(collected)
+    result = "\n".join(collected)
     return result if result.strip() else text   # fallback to full text
 
 

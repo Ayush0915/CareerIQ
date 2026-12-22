@@ -1,27 +1,27 @@
 {
   "provenance": {
-    "generated_at": "2026-09-18T12:49:41+00:00",
+    "generated_at": "2026-12-22T18:07:09+00:00",
     "git": {
-      "commit": "731c3fa0697900c6051a8678e80543a7530aee29",
-      "branch": "upgrade-v2",
+      "commit": "560bcce147867118b859b1a88f42eaa3048a9394",
+      "branch": "main",
       "dirty": true
     },
-    "python": "3.10.12",
-    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
     "packages": {
       "fastembed": "0.8.0",
-      "onnxruntime": "1.23.2",
-      "numpy": "2.2.6",
+      "onnxruntime": "1.29.0",
+      "numpy": "2.5.2",
       "pdfplumber": "0.11.10",
-      "pypdf": "6.19.0",
-      "tokenizers": "0.23.2"
+      "pypdf": "6.16.2",
+      "tokenizers": "0.23.1"
     },
     "models": {
       "embedding": "BAAI/bge-small-en-v1.5",
       "llm_chain": [
-        "nvidia/nemotron-3-super-120b-a12b:free",
-        "nvidia/nemotron-3-nano-30b-a3b:free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free"
+        "nvidia/nemotron-3.5-super-vl:free",
+        "z-ai/glm-5.3:free",
+        "google/gemma-4-31b-it:free"
       ],
       "structured_output_mode": "auto"
     },
@@ -40,15 +40,15 @@
     "grade_0": 9
   },
   "ranking": {
-    "ndcg@5": 0.9905,
-    "ndcg@10": 0.9905,
-    "rbo": 0.9668,
-    "spearman": 0.9495
+    "ndcg@5": 0.9984,
+    "ndcg@10": 0.9984,
+    "rbo": 0.9779,
+    "spearman": 0.9609
   },
   "by_stress": {
     "career_change": 1.0,
     "general": 0.9951,
-    "keyword_stuffing": 0.9289,
+    "keyword_stuffing": 1.0,
     "mangled_extraction": 1.0,
     "near_tie": 1.0,
     "overqualification": 1.0,
@@ -57,7 +57,7 @@
   "equivalence": {
     "pairs_checked": 3,
     "max_gap": 2.72,
-    "mean_gap": 1.41,
+    "mean_gap": 1.34,
     "detail": [
       {
         "case": "platform-vocabulary",
@@ -67,23 +67,10 @@
           "pv-spelled"
         ],
         "scores": [
-          83.04,
-          85.76
+          78.06,
+          80.78
         ],
         "gap": 2.72
-      },
-      {
-        "case": "ml-near-ties",
-        "stress": "near_tie",
-        "pair": [
-          "nt-production",
-          "nt-balanced"
-        ],
-        "scores": [
-          88.45,
-          87.43
-        ],
-        "gap": 1.02
       },
       {
         "case": "frontend-mangled-extraction",
@@ -93,10 +80,23 @@
           "me-mangled"
         ],
         "scores": [
-          90.57,
-          90.08
+          87.02,
+          86.08
         ],
-        "gap": 0.49
+        "gap": 0.94
+      },
+      {
+        "case": "ml-near-ties",
+        "stress": "near_tie",
+        "pair": [
+          "nt-production",
+          "nt-balanced"
+        ],
+        "scores": [
+          84.06,
+          83.71
+        ],
+        "gap": 0.35
       }
     ]
   },
@@ -232,12 +232,12 @@
       "id": "data-engineer-stuffing",
       "job_title": "Data Engineer",
       "stress": "keyword_stuffing",
-      "ndcg@5": 0.9289,
-      "rbo": 0.9,
-      "spearman": 0.8721,
+      "ndcg@5": 1.0,
+      "rbo": 1.0,
+      "spearman": 0.9747,
       "predicted_order": [
-        "ds-solid",
         "ds-genuine",
+        "ds-solid",
         "ds-stuffed",
         "ds-junior",
         "ds-nofit"

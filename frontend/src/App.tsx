@@ -123,15 +123,26 @@ function HeroSection({ onStart }: { onStart: UploadSectionProps['onSubmit'] }) {
             {/* Headline */}
             <h1 className="text-[3.2rem] sm:text-[3.4rem] font-extrabold text-navy leading-[1.12] tracking-[-0.03em] mb-4.5">
               <div>Land more interviews with</div>
-              <div className="min-h-[1.15em] flex items-center flex-wrap">
-                <span className="bg-gradient-to-r from-accent to-[#8B7CF6] bg-clip-text text-transparent">
-                  {displayedText}
+              {/* Every phrase is laid out invisibly in the same grid cell, so this
+                  line is always as tall as the longest phrase wraps to. Its height
+                  used to follow the typing, and the upload card, centred against
+                  this column, moved up and down with it. */}
+              <div className="grid">
+                {HERO_TYPEWRITER_PHRASES.map((phrase) => (
+                  <span key={phrase} aria-hidden="true" className="invisible [grid-area:1/1]">
+                    {phrase}<span className="inline-block w-[3px] ml-1" />
+                  </span>
+                ))}
+                <span className="[grid-area:1/1]">
+                  <span className="bg-gradient-to-r from-accent to-[#8B7CF6] bg-clip-text text-transparent">
+                    {displayedText}
+                  </span>
+                  <span
+                    className={`inline-block w-[3px] h-[0.85em] bg-[#5147E5] ml-1 rounded-full align-middle ${
+                      isPaused ? 'animate-cursor-blink' : 'opacity-100'
+                    }`}
+                  />
                 </span>
-                <span
-                  className={`inline-block w-[3px] h-[0.85em] bg-[#5147E5] ml-1 rounded-full align-middle ${
-                    isPaused ? 'animate-cursor-blink' : 'opacity-100'
-                  }`}
-                />
               </div>
             </h1>
 

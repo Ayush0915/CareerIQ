@@ -13,7 +13,7 @@ export interface UploadSectionProps {
 
 export default function UploadSection({ onSubmit, loading }: UploadSectionProps) {
   const [file, setFile] = useState<File | null>(null)
-  const [jdMode, setJdMode] = useState('text') // 'text' | 'pdf'
+  const [jdMode, setJdMode] = useState('pdf') // 'text' | 'pdf' — most people have the posting as a PDF
   const [jd, setJd] = useState('')
   const [jdFile, setJdFile] = useState<File | null>(null)
   const [isJdFocused, setIsJdFocused] = useState(false)

@@ -1,6 +1,12 @@
+import re
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+# Free models sometimes start list items with their own bullet, number or a
+# stray slash or colon ("/SUMMARY: ...", ": Add ...", "- Add ...", "2. Add ..."). The UI numbers the
+# items itself, so the leftover marker was shown to the user verbatim.
+_LIST_MARKER = re.compile(r"^\s*(?:[/\\*\-•·>:]+|\d{1,2}[.)](?=\s))\s*")
 
 
 class TopMatch(BaseModel):
@@ -77,6 +83,12 @@ class LLMEvaluationPublic(BaseModel):
     interview_questions:     list[str]
     resume_strengths:        list[str]
     fit_verdict:             str
+
+    @field_validator("top_improvements", "interview_questions", "resume_strengths", "cliches_found")
+    @classmethod
+    def _strip_list_markers(cls, items: list[str]) -> list[str]:
+        cleaned = (_LIST_MARKER.sub("", item, count=1).strip() for item in items)
+        return [item for item in cleaned if item]
 
 
 class LLMEvaluation(LLMEvaluationPublic):

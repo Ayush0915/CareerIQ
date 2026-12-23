@@ -95,9 +95,12 @@ class TestFastPathsAreUnaffected:
         assert time.perf_counter() - started < 1
         assert "already match" in content
 
-    async def test_no_weak_phrases_skips_the_model(self, monkeypatch):
-        def _boom(*_a, **_k):
-            raise AssertionError("must not call the model when there is nothing to rewrite")
-        monkeypatch.setattr(ai_coach.llm, "is_configured", lambda: True)
-        monkeypatch.setattr(ai_coach.llm, "complete_text", _boom)
-        assert "strong action language" in await generate_one("bullets", weak_phrases=[])
+    async def test_no_weak_phrases_still_sharpens_the_bullets(self, monkeypatch):
+        """A clean resume used to get "no weak phrases" and nothing else."""
+        reply = "• Built the billing service in Python\n**Key change:** Led with the outcome"
+
+        async def _answer(*_a, **_k):
+            return reply
+        monkeypatch.setattr(ai_coach, "_safe_text", _answer)
+        resume = "EXPERIENCE\n- Built the billing service in Python for the payments team"
+        assert await generate_one("bullets", weak_phrases=[], resume_text=resume) == reply

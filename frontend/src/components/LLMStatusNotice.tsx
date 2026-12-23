@@ -30,7 +30,9 @@ interface Props {
 }
 
 export default function LLMStatusNotice({ status }: Props) {
-  if (!status || status.available) return null
+  // When the fallback filled the AI sections there is nothing missing to warn
+  // about: the insights are shown as they are, with no banner.
+  if (!status || status.available || status.fallback_used) return null
 
   const reason = (status.reason ?? 'failed') as keyof typeof ICONS
   const Icon = ICONS[reason] ?? CloudOff

@@ -77,8 +77,8 @@ describe('modelLabel', () => {
 })
 
 describe('LLMStatusNotice with rule-based insights', () => {
-  it('says the insights are rule-based rather than missing', () => {
-    render(<LLMStatusNotice status={{ available: false, reason: 'failed', fallback_used: true, message: 'rules' }} />)
-    expect(screen.getByText('Showing rule-based insights')).toBeInTheDocument()
+  it('shows no banner: the insights are there, nothing is missing', () => {
+    const { container } = render(<LLMStatusNotice status={{ available: false, reason: 'failed', fallback_used: true, message: 'rules' }} />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

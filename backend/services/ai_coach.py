@@ -67,8 +67,10 @@ def _check_rewrite(source: str, content: str, skills) -> list:
 
 
 async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_description: str) -> str:
-    if not weak_phrases:
-        return "No weak phrases detected — your bullet points already use strong action language."
+    # Runs with or without weak phrases. It used to return "No weak phrases
+    # detected" without asking the model, so a resume with clean wording got
+    # an empty card; a strong bullet can still be sharpened for this job.
+    from services.rule_insights import candidate_bullets
 
     # Five regex passes over the whole document, run on a worker thread. The
     # text is redacted before it is truncated, not after: slicing first can cut
@@ -78,7 +80,13 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     redacted = await asyncio.to_thread(
         lambda: redact_for_prompt(resume_text, extract_contact_info(resume_text))
     )
-    excerpt = redacted[:900]
+    # The bullets themselves, most relevant to this job first. The first 900
+    # characters of a two-page resume are contact details and a skills list.
+    bullets = await asyncio.to_thread(candidate_bullets, redacted, job_description, 8)
+    excerpt = "\n".join(f"- {b}" for b in bullets) if bullets else redacted[:900]
+    # What a rewrite may draw on: the whole (redacted) resume, so a tool named
+    # in the skills list is not mistaken for an invention.
+    source = redacted[:6000]
 
     prompt = _rewrite_prompt(weak_phrases, excerpt, job_description)
     content = await _safe_text(prompt, max_tokens=450)
@@ -92,7 +100,7 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     from services.skill_extractor import load_skills
 
     skills = await asyncio.to_thread(load_skills)
-    fabrications = await asyncio.to_thread(_check_rewrite, excerpt, content, skills)
+    fabrications = await asyncio.to_thread(_check_rewrite, source, content, skills)
     if not fabrications:
         return content
 
@@ -108,20 +116,17 @@ async def rewrite_bullets(weak_phrases: list[str], resume_text: str, job_descrip
     if retry == UNAVAILABLE:
         return UNAVAILABLE
 
-    if not await asyncio.to_thread(_check_rewrite, excerpt, retry, skills):
+    if not await asyncio.to_thread(_check_rewrite, source, retry, skills):
         return retry
 
     # Two attempts, both inventing. Returning the better-looking of two
     # fabrications would be the worst available outcome: the user cannot tell
     # which numbers are theirs, and the whole point of the feature is that they
     # can paste the result into a resume.
-    logger.error("Bullet rewrite invented content twice; returning nothing")
-    return (
-        "Could not rewrite these without inventing details that are not in your "
-        "resume — the model kept adding metrics you did not claim. Add the real "
-        "numbers to the bullets yourself (scale, impact, duration) and try again; "
-        "with something concrete to work from it has no reason to invent."
-    )
+    # UNAVAILABLE hands over to the rule-based rewrite of the candidate's own
+    # lines, which cannot invent anything, so the card is never empty.
+    logger.error("Bullet rewrite invented content twice; using the rule-based rewrite")
+    return UNAVAILABLE
 
 
 def _rewrite_prompt(
@@ -140,17 +145,24 @@ def _rewrite_prompt(
             "quantity out."
         )
 
+    focus = (
+        f"WEAK PHRASES found in the resume: {', '.join(weak_phrases[:8])}"
+        if weak_phrases
+        else "The resume has no weak phrases. Sharpen its strongest bullets for this "
+        "job instead: lead with the outcome and use the job's terms where the "
+        "resume supports them."
+    )
     return f"""You are an elite resume coach who has helped thousands of candidates land engineering roles.
 
-WEAK PHRASES found in the resume: {", ".join(weak_phrases[:8])}
+{focus}
 
 TARGET JOB DESCRIPTION:
 {job_description[:600]}
 
-RESUME EXCERPT (for context):
+RESUME BULLETS (most relevant to the job first):
 {excerpt}
 
-Rewrite exactly 4 improved bullet points. Rules:
+Rewrite exactly 4 of these bullets, improved. Rules:
 - Start each with a strong past-tense action verb (Engineered, Architected, Spearheaded, Optimized)
 - Use only numbers that already appear in the resume excerpt. Do not invent metrics.
 - Do not introduce tools, technologies or employers the excerpt does not mention
@@ -268,5 +280,5 @@ async def generate_with_fallback(
     if content != UNAVAILABLE:
         return content, "ai"
     if mode == "bullets":
-        return rule_based_bullets(weak_phrases or [], resume_text), "rules"
+        return rule_based_bullets(weak_phrases or [], resume_text, job_description), "rules"
     return rule_based_roadmap(missing_skills or []), "rules"

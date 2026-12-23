@@ -119,10 +119,7 @@ export function ScoreFitTab({ data }: TabProps) {
         <Card padding={20} borderLeft="4px solid #5147E5">
           <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
             <Brain size={18} color="#5147E5" />
-            <h3 style={{ fontWeight:700, color:'#1A1D2E', fontSize:'0.95rem', margin:0 }}>{ruleBased ? 'Fit Reasoning' : 'AI Fit Reasoning'}</h3>
-            {ruleBased && (
-              <Badge variant="warn" style={{ fontSize:'0.62rem', marginLeft:'auto' }}>Rule-based</Badge>
-            )}
+            <h3 style={{ fontWeight:700, color:'#1A1D2E', fontSize:'0.95rem', margin:0 }}>AI Fit Reasoning</h3>
             {/* Named by the response, not hardcoded: the badge read "Qwen 3.6 27b"
                 for months after the chain moved to a different model. */}
             {!ruleBased && modelLabel(data.llm_status?.model) && (

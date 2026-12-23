@@ -139,7 +139,13 @@ class TestTheRewriterRetriesThenRefuses:
 
         assert "45%" not in result
         assert "Netflix" not in result
-        assert "without inventing" in result
+        # Handed to the rule-based rewrite, which only reuses the resume's words.
+        assert result == ai_coach.UNAVAILABLE
+        content, source = await ai_coach.generate_with_fallback(
+            "bullets", weak_phrases=["Worked on"], resume_text=self.RESUME, job_description="Backend role"
+        )
+        assert source == "rules"
+        assert "45%" not in content and "Netflix" not in content
 
     async def test_an_unavailable_model_is_not_reported_as_fabrication(self, monkeypatch):
         async def _fake(prompt, *, max_tokens):

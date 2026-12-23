@@ -64,8 +64,25 @@ def test_bullets_rewrite_the_resumes_own_lines():
 
 
 def test_bullets_ask_for_a_number_rather_than_invent_one():
-    out = rule_based_bullets(["worked on"], "Worked on the billing service")
-    assert "Built the billing service — add the result" in out
+    out = rule_based_bullets(["worked on"], "EXPERIENCE\n- Worked on the billing service for the payments team")
+    assert "Built the billing service for the payments team — add the result" in out
+
+
+def test_bullets_are_given_even_without_weak_phrases():
+    resume = (
+        "EXPERIENCE\n"
+        "- Designed the refunds service in FastAPI, processing 1.2M transactions a month\n"
+        "- Led the migration of 6 services to Kubernetes on AWS\n"
+        "- Built the merchant dashboard used by marketing and sales teams daily\n"
+    )
+    out = rule_based_bullets([], resume, "Backend engineer: FastAPI, Kubernetes, AWS")
+    assert out.count("• ") == 3
+    assert out.index("refunds") < out.index("merchant dashboard")  # most relevant first
+    assert "Picked your four bullets most relevant" in out
+
+
+def test_unreadable_resume_still_gets_guidance():
+    assert "• Start each bullet" in rule_based_bullets([], "", "")
 
 
 def test_roadmap_covers_the_real_gaps():
@@ -113,3 +130,36 @@ async def test_analyze_fills_ai_sections_when_the_model_fails():
     assert result["llm_status"]["fallback_used"] is True
     ev = result["llm_evaluation"]
     assert ev["interview_questions"] and ev["top_improvements"] and ev["job_match_reasoning"]
+
+
+def test_a_weak_opener_before_a_verb_becomes_that_verb():
+    out = rule_based_bullets(["responsible for"], "EXPERIENCE\n- Responsible for writing REST APIs for the student profile page")
+    assert "• Wrote REST APIs for the student profile page" in out
+
+
+def _eval(seed, overall=72.0):
+    from services.rule_insights import build_rule_based_evaluation
+    return build_rule_based_evaluation(
+        matching=["python", "fastapi", "docker"], missing=["kubernetes"],
+        priorities={"python": "required", "kubernetes": "required"},
+        signal={"weak_phrases_found": ["worked on"], "strong_verbs_found": ["built"], "quantified_sentences": 1},
+        section_scores={}, experience={"detected_years": 4, "required_years": 3},
+        fit_overall=overall, ats_top_issues=[], seed=seed,
+    )
+
+
+def test_same_resume_and_job_read_the_same_every_time():
+    assert _eval("resume A\x1fjob A") == _eval("resume A\x1fjob A")
+
+
+def test_different_resumes_are_phrased_differently():
+    texts = {_eval(f"resume {i}\x1fjob").job_match_reasoning for i in range(12)}
+    assert len(texts) >= 4
+
+
+def test_every_phrasing_still_states_the_facts():
+    for i in range(30):
+        e = _eval(f"r{i}")
+        assert "72/100" in e.job_match_reasoning
+        assert "Kubernetes" in e.job_match_reasoning
+        assert len(e.interview_questions) == 5 and len(set(e.interview_questions)) == 5

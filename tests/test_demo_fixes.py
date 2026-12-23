@@ -109,8 +109,15 @@ class TestCoach:
         "\u2022 Maintained PostgreSQL for 12 teams\n**Key change:** Adds a 40% gain",
     ])
     async def test_inventions_are_still_refused(self, monkeypatch, bad):
-        self._reply(monkeypatch, bad, bad)
-        assert "Could not rewrite" in await ai_coach.rewrite_bullets(["x"], self.RESUME, "")
+        self._reply(monkeypatch, bad, bad, bad, bad)
+        assert await ai_coach.rewrite_bullets(["x"], self.RESUME, "") == ai_coach.UNAVAILABLE
+        content, source = await ai_coach.generate_with_fallback(
+            "bullets", weak_phrases=["x"], resume_text=self.RESUME
+        )
+        assert source == "rules"
+        # The resume's own fact is kept; the model's inventions are not.
+        assert "12 teams" in content
+        assert "Kubernetes" not in content and "40%" not in content
 
     def test_a_failure_falls_back_to_rule_based_content(self, monkeypatch):
         """After its attempts fail, the user gets the rule-based version, labelled."""

@@ -405,6 +405,7 @@ async def analyze_resume(
                     experience=experience_info.model_dump() if experience_info else None,
                     fit_overall=fit.overall,
                     ats_top_issues=(ats_sim or {}).get("top_issues"),
+                    seed=f"{resume_raw}\x1f{jd}",
                 )
 
             response_data = AnalysisResponse(

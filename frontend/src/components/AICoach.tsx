@@ -42,7 +42,6 @@ function CopyButton({ text }: { text: string }) {
 
 export default function AICoach({ analysisData }: { analysisData: AnalysisResponse }) {
   const [results, setResults] = useState<Record<string, string>>({})
-  const [sources, setSources] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -68,7 +67,6 @@ export default function AICoach({ analysisData }: { analysisData: AnalysisRespon
     try {
       const result = await generateCoaching(mode as CoachingMode, payload)
       setResults((prev) => ({ ...prev, [mode]: result.content }))
-      setSources((prev) => ({ ...prev, [mode]: result.source ?? 'ai' }))
     } catch {
       setError('AI coaching is unavailable right now. Please try again in a minute.')
     } finally {
@@ -139,14 +137,6 @@ export default function AICoach({ analysisData }: { analysisData: AnalysisRespon
                 <FileText size={14} color="#5147E5" />
               </div>
               <h4 style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1A1D2E', margin: 0 }}>{mode.label}</h4>
-              {sources[mode.id] === 'rules' && (
-                <span
-                  title="The AI did not answer after two attempts, so this was built from your resume and skill gaps by rules."
-                  style={{ fontSize: '0.62rem', fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: '#FFFBEB', border: '1px solid #FDE68A', color: '#B45309' }}
-                >
-                  Rule-based
-                </span>
-              )}
             </div>
             <CopyButton text={stripInlineMarkdown(results[mode.id] ?? '')} />
           </div>

@@ -123,7 +123,7 @@ export default function InterviewPrep({ llm, ruleBased = false }: { llm?: LLMEva
           <div>
             <h3 style={{ fontWeight:700, fontSize:'0.95rem', color:'#1A1D2E', margin:'0 0 2px' }}>Interview Prep</h3>
             <p style={{ fontSize:'0.72rem', color:'#9CA3AF', margin:0 }}>{ruleBased
-              ? 'Rule-based: built from this job’s requirements and your resume (AI did not answer)'
+              ? 'Built from this job’s requirements and your resume'
               : 'AI-generated questions tailored to this job + your resume'}</p>
           </div>
         </div>
@@ -132,7 +132,7 @@ export default function InterviewPrep({ llm, ruleBased = false }: { llm?: LLMEva
         {verdict && verdict !== 'unknown' && (
           <div style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr)', gap:10 }}>
             <InsightCard
-              icon={Zap} label={ruleBased ? "Fit Verdict" : "AI Fit Verdict"} value={verdict}
+              icon={Zap} label="AI Fit Verdict" value={verdict}
               color="#5147E5" bg="#EEF0FE" border="#D8DCFC"
             />
           </div>

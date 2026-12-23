@@ -72,7 +72,7 @@ class TestTheCeilingFitsTheClient:
         assert settings.llm_attempts * settings.llm_attempt_deadline_s <= 60
         # The analysis stream has no browser timeout; this bounds the wait
         # before the rule-based fallback appears.
-        assert settings.llm_attempts * settings.llm_json_attempt_deadline_s <= 90
+        assert settings.llm_attempts * settings.llm_json_attempt_deadline_s <= 100
 
     def test_everything_is_tried_at_least_twice(self):
         assert settings.llm_attempts >= 2

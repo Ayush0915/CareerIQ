@@ -80,6 +80,13 @@ Scoring guidance:
   in the job description.
 - interview_questions should be questions this specific job description invites.
 - years_detected is a short string such as "3 years" or "unknown".
+
+Keep it brief — the answer must fit well inside the token limit:
+- top_improvements: at most 5 items, one sentence each.
+- interview_questions: exactly 5, one sentence each.
+- resume_strengths: at most 4, one short sentence each.
+- each section_feedback entry and job_match_reasoning: at most 2 sentences.
+- keyword lists: at most 10 items each; cliches_found at most 5.
 """
 
 
@@ -116,7 +123,9 @@ async def llm_master_evaluate(
                 lambda models: llm.complete_json(
                     prompt,
                     LLMEvaluation,
-                    max_tokens=2000,
+                    # 2000 was cut off mid-object on a 2-page resume, and the
+                    # truncation retry doubled the wait.
+                    max_tokens=3000,
                     temperature=0.1,
                     models=models,
                     schema_name="resume_evaluation",

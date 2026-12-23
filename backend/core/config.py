@@ -74,7 +74,10 @@ class Settings(BaseSettings):
     #   python scripts/check_models.py --validate --deep
     primary_model: str = "nvidia/nemotron-3.5-super-vl:free"
     fallback_models: str = (
-        "z-ai/glm-5.3:free,google/gemma-4-31b-it:free"
+        # lightning first: the second attempt leads with it. Measured on a
+        # 2-page resume on 23 Dec 2026: it returned a valid evaluation in 30s
+        # while glm-5.3 and gemma-4 answered 429 from an overloaded pool.
+        "nvidia/nemotron-3.5-lightning:free,z-ai/glm-5.3:free,google/gemma-4-31b-it:free"
     )
 
     # Coaching chain: short generative outputs, higher call volume, lower
@@ -110,7 +113,7 @@ class Settings(BaseSettings):
     # The JSON analysis calls on a full-length resume. 25s was measured too
     # tight: a real 2-page resume timed out on both attempts and a short test
     # resume took 10-15s. AI comes first, so it is given time to answer.
-    llm_json_attempt_deadline_s: float = 45.0
+    llm_json_attempt_deadline_s: float = 50.0
     llm_cache_ttl_s: int = 600
     llm_cache_max_entries: int = 200
 

@@ -123,6 +123,7 @@ async def llm_master_evaluate(
                 ),
                 settings.model_chain,
                 label="LLM evaluation",
+                deadline_s=settings.llm_json_attempt_deadline_s,
             )
             span["schema_valid"] = True
     except llm.LLMPolicyError as exc:

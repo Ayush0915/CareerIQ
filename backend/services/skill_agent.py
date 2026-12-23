@@ -205,6 +205,7 @@ async def extract_with_agent(
                 ),
                 settings.model_chain,
                 label="Skill agent",
+                deadline_s=settings.llm_json_attempt_deadline_s,
             )
         except llm.LLMQuotaError as exc:
             # Not this agent's failure and not worth a stack trace: the

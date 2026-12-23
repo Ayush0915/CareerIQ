@@ -715,6 +715,7 @@ async def with_attempts(
     chain: list[str],
     *,
     label: str,
+    deadline_s: float | None = None,
 ) -> T:
     """Run ``call(models)`` up to ``settings.llm_attempts`` times.
 
@@ -724,12 +725,13 @@ async def with_attempts(
     attempt fails; callers turn that into their rule-based answer.
     """
     attempts = max(1, settings.llm_attempts)
+    deadline = deadline_s or settings.llm_attempt_deadline_s
     last: Exception | None = None
     for attempt in range(attempts):
         try:
             return await asyncio.wait_for(
                 call(chain_for_attempt(chain, attempt)),
-                timeout=settings.llm_attempt_deadline_s,
+                timeout=deadline,
             )
         except (LLMQuotaError, LLMPolicyError):
             raise
@@ -737,7 +739,7 @@ async def with_attempts(
             last = exc
             logger.warning(
                 "%s attempt %d/%d exceeded %.0fs",
-                label, attempt + 1, attempts, settings.llm_attempt_deadline_s,
+                label, attempt + 1, attempts, deadline,
             )
         except LLMError as exc:
             last = exc

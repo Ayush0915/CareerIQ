@@ -103,10 +103,14 @@ class Settings(BaseSettings):
     llm_deadline_s: float = 30.0
     # Every LLM feature is tried this many times before it falls back to its
     # rule-based answer, each attempt under its own deadline and the second
-    # one starting from a different model. Two 25s attempts keep the worst
-    # case under a minute; one 30s attempt failed outright on a slow provider.
+    # one starting from a different model.
     llm_attempts: int = 2
+    # Short text (AI Coach, fast model): answers in ~3s.
     llm_attempt_deadline_s: float = 25.0
+    # The JSON analysis calls on a full-length resume. 25s was measured too
+    # tight: a real 2-page resume timed out on both attempts and a short test
+    # resume took 10-15s. AI comes first, so it is given time to answer.
+    llm_json_attempt_deadline_s: float = 45.0
     llm_cache_ttl_s: int = 600
     llm_cache_max_entries: int = 200
 

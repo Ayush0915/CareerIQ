@@ -12,7 +12,7 @@ const STEPS = [
   { label: 'Parsing your resume',         detail: 'Extracting text & structure'       },
   { label: 'Extracting your skills',      detail: 'Matching against 2,000+ skills'    },
   { label: 'Running semantic analysis',   detail: 'Comparing your resume with the job description' },
-  { label: 'Generating AI insights',      detail: 'This can take up to a minute'      },
+  { label: 'Generating AI insights',      detail: 'Usually 20-40s on a full resume'    },
 ]
 
 const CATEGORIES = ['Content', 'Sections', 'ATS Essentials', 'Skill Gaps']

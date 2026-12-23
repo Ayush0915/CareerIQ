@@ -57,7 +57,7 @@ class TestTheAnalysisPathIsBoundedToo:
 
         monkeypatch.setattr(llm_evaluator.llm, "is_configured", lambda: True)
         monkeypatch.setattr(llm_evaluator.llm, "complete_json", _hang)
-        monkeypatch.setattr(settings, "llm_attempt_deadline_s", 0.2)
+        monkeypatch.setattr(settings, "llm_json_attempt_deadline_s", 0.2)
 
         started = time.perf_counter()
         result = await llm_evaluator.llm_master_evaluate("Python engineer", "Backend role", {})
@@ -70,6 +70,9 @@ class TestTheCeilingFitsTheClient:
         """Every attempt together must still finish well inside a minute."""
         assert LLM_DEADLINE_S < 45, "a deadline above the client timeout cannot help"
         assert settings.llm_attempts * settings.llm_attempt_deadline_s <= 60
+        # The analysis stream has no browser timeout; this bounds the wait
+        # before the rule-based fallback appears.
+        assert settings.llm_attempts * settings.llm_json_attempt_deadline_s <= 90
 
     def test_everything_is_tried_at_least_twice(self):
         assert settings.llm_attempts >= 2
